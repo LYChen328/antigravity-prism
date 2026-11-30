@@ -39,7 +39,7 @@
   const PROBE_WORKER_SRC = "'use strict';self.onmessage=e=>{var d=e?.data;if(d?.type!=='probe'||!d.canvas)return;try{var g=d.canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:false}),ok=Boolean(g&&!g.isContextLost?.());g&&g.getExtension('WEBGL_lose_context')?.loseContext();self.postMessage({type:'probe',ok,reason:ok?'ok':'webgl2-null'})}catch(x){self.postMessage({type:'probe',ok:false,reason:String(x?.message||x||'probe-err')})}};";
 
   const RENDER_WORKER_SRC = [
-    "'use strict';var mode='glow',cv,gl,P,u={},raf=0,pa=0,dd=0,rd=0,dpr=1,fS=0,lC=0,lD=0,lA=0,iMs=1200,mF=0,fc=0,fr=0,fw=7,fh=15,fz=10,fg='',cT,aT,aC,aX,aK='';",
+    "'use strict';var mode='glow',cv,gl,P,u={},raf=0,pa=0,dd=0,rd=0,hd=0,dpr=1,fS=0,lC=0,lD=0,lA=0,iMs=1200,mF=0,fc=0,fr=0,fw=7,fh=15,fz=10,fg='',cT,aT,aC,aX,aK='';",
     "var cur={dark:1,intensity:.6,presence:1,reach:.47,prism:0,surge:0,speed:1,spec:0,sem:0,dots:1,still:1,anim:0,continuous:0,timeSec:12,hu:null};",
     "var nw=()=>typeof performance!=='undefined'&&performance.now?performance.now():Date.now(),sR=()=>{if(raf&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(raf);raf=0},pm=o=>{try{self.postMessage(o)}catch{}};",
     "var frG=()=>{if(gl)try{P&&gl.deleteProgram(P);cT&&gl.deleteTexture(cT);aT&&gl.deleteTexture(aT)}catch{}P=cT=aT=null;u={};aK=''};",
@@ -55,10 +55,10 @@
     "var tk=ts=>{raf=0;if(dd||pa||!rd||mode!=='glow'||!cur.anim||cur.still)return;var n=typeof ts==='number'?ts:nw();if(!cur.continuous&&iMs>0&&lA>0&&n-lA>=iMs){cur.anim=0;sR();pm({type:'slept'});return}var g=mF>0?1e3/mF:0;if(g>0&&lD>0&&n-lD<g-.5){if(typeof requestAnimationFrame==='function')raf=requestAnimationFrame(tk);return}var dt=lC>0?Math.min(.1,Math.max(0,(n-lC)/1e3)):.016;lC=lD=n;fS+=dt*cur.speed;pG(12+fS);if(typeof requestAnimationFrame==='function')raf=requestAnimationFrame(tk)};",
     "self.onmessage=ev=>{var m=ev?.data;if(!m||dd)return;var tp=m.type;",
     "if(tp==='init'){try{mode=m.mode||'glow';cv=m.canvas;iMs=Number(m.idleTimeoutMs)||1200;mF=Number(m.maxFps)||0;cv?.addEventListener?.('webglcontextlost',e=>{e?.preventDefault?.();sR();rd=0;pm({type:'contextlost'})});gl=cv?.getContext?.('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:false})||null;if(!gl||gl.isContextLost?.())throw new Error('webgl2-unavailable');if(mode==='field'){fc=m.cols|0;fr=m.rows|0;fw=m.cellW||7;fh=m.cellH||15;fz=m.fontSize||10;fg=m.glyphs||'';bld(m.vs,m.fs,'cells,atlas,size,grid,cellPixels,atlasCell,glyphCount,ink,wave,aura,optics,auraLift,auraPhase,lightMode,neb0,neb1,neb2,nebOpt,nebulaLift,uSpec0,uSpec1,uSpec2,uSpec3,uIdleParams,uIdleMetrics');aC2();aT=mT(1,gl.LINEAR);gl.uniform1i(u.cells,0);gl.uniform1i(u.atlas,1);u4(u.uIdleMetrics,[fw,fh,1/(m.cloudScale||100),1/(m.breathScale||280)])}else bld(m.vs,m.fs,'uRes,uDpr,uTime,uDark,uReach,uIntensity,uPresence,uPrism,uSurge,uSpeed,uSpectrum,uSemantic,uPre0,uPre1,uSpecModes,uBaseA,uBaseB,uPrismA,uPrismB,uLightA,uLightB,uSurgeLead,uChimeLead,uHotAnchor,uSemA,uSemB,uDots');if(m.pw>0&&m.ph>0){cv.width=m.pw;cv.height=m.ph;dpr=m.dpr||1}rd=1;lA=nw();pm({type:'ready'})}catch(er){sR();frG();rd=0;pm({type:'error',reason:String(er?.message||er||'init-err')})}return}",
-    "if(tp==='resize'){if(!cv)return;var w=Math.max(0,m.pw|0),h=Math.max(0,m.ph|0);dpr=m.dpr||dpr||1;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}if(mode==='field'){var c=Math.max(0,m.cols|0),r=Math.max(0,m.rows|0);if(rd&&(c!==fc||r!==fr)){fc=c;fr=r;aC2()}}else if(rd&&!pa&&w>0&&h>0&&m.syncDraw!==false)pG(12+fS);return}",
-    "if(tp==='draw'){if(mode==='field'){pa=0;if(rd)try{pF(m.params,m.cellsBuf)}catch(e){pm({type:'error',reason:String(e?.message||e||'field-draw')})}return}pa=0;if(m.maxFps!==undefined)mF=Number(m.maxFps)||0;Object.assign(cur,m,{dark:m.dark?1:0,still:m.still?1:0,anim:m.anim?1:0,continuous:m.continuous?1:0,spec:m.spec||0,sem:m.sem||0,hu:m.hu||null});fS=Math.max(0,(m.timeSec||12)-12);lA=lC=lD=nw();if(rd&&cv?.width>0&&cv.height>0)pG(cur.timeSec);if(cur.anim&&!cur.still&&!raf&&typeof requestAnimationFrame==='function')raf=requestAnimationFrame(tk);else if(!cur.anim||cur.still)sR();return}",
-    "if(tp==='clear'){sR();pa=1;if(gl&&cv?.width>0&&cv.height>0&&!gl.isContextLost?.()){gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}return}",
-    "if(tp==='sleep'||tp==='release'){pa=1;cur.anim=0;sR();if(tp==='release'&&cv)cv.width=cv.height=0;return}",
+    "if(tp==='resize'){if(!cv)return;var w=Math.max(0,m.pw|0),h=Math.max(0,m.ph|0);dpr=m.dpr||dpr||1;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}if(mode==='field'){var c=Math.max(0,m.cols|0),r=Math.max(0,m.rows|0);if(rd&&(c!==fc||r!==fr)){fc=c;fr=r;aC2()}}else if(rd&&!pa&&hd&&w>0&&h>0&&m.syncDraw!==false)pG(12+fS);return}",
+    "if(tp==='draw'){if(mode==='field'){pa=0;if(rd)try{pF(m.params,m.cellsBuf)}catch(e){pm({type:'error',reason:String(e?.message||e||'field-draw')})}return}pa=0;hd=1;if(m.maxFps!==undefined)mF=Number(m.maxFps)||0;Object.assign(cur,m,{dark:m.dark?1:0,still:m.still?1:0,anim:m.anim?1:0,continuous:m.continuous?1:0,spec:m.spec||0,sem:m.sem||0,hu:m.hu||null});fS=Math.max(0,(m.timeSec||12)-12);lA=lC=lD=nw();if(rd&&cv?.width>0&&cv.height>0)pG(cur.timeSec);if(cur.anim&&!cur.still&&!raf&&typeof requestAnimationFrame==='function')raf=requestAnimationFrame(tk);else if(!cur.anim||cur.still)sR();return}",
+    "if(tp==='clear'){sR();pa=1;cur.anim=0;hd=0;if(gl&&cv?.width>0&&cv.height>0&&!gl.isContextLost?.()){gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}return}",
+    "if(tp==='sleep'||tp==='release'){pa=1;cur.anim=0;sR();if(tp==='release'){hd=0;if(cv)cv.width=cv.height=0}return}",
     "if(tp==='dispose'){dd=1;pa=1;sR();frG();if(gl)try{gl.getExtension('WEBGL_lose_context')?.loseContext()}catch{}gl=cv=aC=aX=null;try{self.close?.()}catch{}}};",
   ].join('');
 
@@ -176,13 +176,18 @@
     const fs = ws?.glowFs || core?.HORIZON_FRAGMENT_SHADER || core?.GLOW_FRAG_SHADER, vs = ws?.glowVs || core?.GLOW_VERT_SHADER;
     if (!fs || !vs || !isF(core?.mountBrandHorizonGlow) || !checkProbe(o)) return null;
     const doc = cv.ownerDocument || getDoc(o.doc), iMs = M.max(200, Number(o.idleTimeoutMs) || IDLE_SLEEP_MS);
-    let paused = false, sleeping = false, pR = null, pD = null, cW = M.max(0, Number(o.width ?? 0)), cH = M.max(0, Number(o.height ?? 0));
+    let paused = false, sleeping = false, pR = null, pD = null, pC = false, pRel = false, cW = M.max(0, Number(o.width ?? 0)), cH = M.max(0, Number(o.height ?? 0));
     let dpr = cl(o.dpr || 1, 0.5, 2), pw = cW > 0 ? M.max(1, M.round(cW * dpr)) : 0, ph = cH > 0 ? M.max(1, M.round(cH * dpr)) : 0;
     const ext = { mode: 'worker-webgl2' };
     const ch = mkChan(ext, o, {
       onFail: () => { sleeping = paused = true; },
       onSlept: () => { sleeping = true; },
-      onReady: () => { if (pR) { ch.post(pR); pR = null; } if (pD && !paused) { ch.post(pD); pD = null; } if (paused) ch.post({ type: 'sleep' }); },
+      onReady: () => {
+        if (pR) { if (paused || pC || pRel || !pD) pR.syncDraw = false; ch.post(pR); pR = null; }
+        if (pRel) { ch.post({ type: 'release' }); pRel = false; } else if (pC) { ch.post({ type: 'clear' }); pC = false; }
+        if (pD) { if (paused && !pD.still) { pD.still = true; pD.anim = false; } ch.post(pD); pD = null; }
+        if (paused) ch.post({ type: 'sleep' });
+      },
     });
     const ok = () => { const s = ch.state(); return s.ready && !s.disposed && !s.failed; };
     const setPaused = (flag) => { const s = ch.state(); if (s.disposed || s.failed) return; if (flag) { if (!paused) { paused = sleeping = true; if (s.ready) ch.post({ type: 'sleep' }); } } else paused = false; };
@@ -195,16 +200,16 @@
         if (nw === cW && nh === cH && nd === dpr && npw === pw && nph === ph) return false;
         cW = nw; cH = nh; dpr = nd; pw = npw; ph = nph;
         const m = { type: 'resize', pw, ph, dpr, syncDraw: true };
-        if (ok()) ch.post(m); else pR = m;
+        if (ok()) ch.post(m); else { pRel = false; pR = m; }
         return true;
       },
-      clear() { sleeping = paused = true; if (ok()) ch.post({ type: 'clear' }); },
-      releaseBackingStore() { pw = ph = 0; sleeping = paused = true; pR = pD = null; if (ok()) ch.post({ type: 'release' }); },
+      clear() { sleeping = paused = true; pD = null; pRel = false; if (pR) pR.syncDraw = false; if (ok()) { pC = false; ch.post({ type: 'clear' }); } else pC = true; },
+      releaseBackingStore() { pw = ph = 0; sleeping = paused = true; pR = pD = null; pC = false; if (ok()) { pRel = false; ch.post({ type: 'release' }); } else pRel = true; },
       draw(_w, _h, _d, timeSec, dark, intensity, presence, reach, prism, surge, speed, spec, sem, meta) {
-        sleeping = Boolean(meta?.still); if (!sleeping) paused = false;
+        pC = pRel = false; sleeping = Boolean(meta?.still); if (!sleeping) paused = false;
         const hu = core.computeHorizonUniforms?.(Boolean(dark), presence, prism, surge, speed, spec, sem) || null;
         const m = { type: 'draw', dark: Boolean(dark), intensity, presence, reach, prism, surge, speed, spec, sem, dots: meta?.dots ?? 1, hu, timeSec, still: sleeping, anim: Boolean(!sleeping && o.workerAutoLoop === true), continuous: Boolean(meta?.continuous), maxFps: getPerfProfile(doc).maxFps };
-        if (ch.state().ready) ch.post(m); else pD = m;
+        if (ok()) ch.post(m); else pD = m;
       },
       dispose() { sleeping = paused = true; ch.dispose(); },
     });

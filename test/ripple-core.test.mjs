@@ -2920,3 +2920,309 @@ test('home-ripple-host: parkRipple disposes idle worker-webgl2 after 4s and remo
     globalThis.clearTimeout = prevCt;
   }
 });
+
+test('conv-aura + ripple-worker: completed/idle startup & onUpgradeReady pre-ready clear preserves 0 drawArrays and 0 phantom glow', async () => {
+  const vm = require('node:vm');
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevPerf = globalThis.performance;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCaf = globalThis.cancelAnimationFrame;
+  const prevRw = globalThis.__agPrismRippleWorker;
+  const prevBlob = globalThis.Blob;
+  const prevUrl = globalThis.URL;
+  const prevWorker = globalThis.Worker;
+  const prevOff = globalThis.OffscreenCanvas;
+
+  delete require.cache[require.resolve('../src/runtime/ripple-worker.js')];
+  delete require.cache[require.resolve('../conv-aura.js')];
+  const workerMod = require('../src/runtime/ripple-worker.js');
+  require('../conv-aura.js');
+  const convAuraMod = globalThis.__agPrismConvAura;
+
+  const makeMockGl = (counters) => ({
+    VERTEX_SHADER: 0x8b31,
+    FRAGMENT_SHADER: 0x8b30,
+    COMPILE_STATUS: 0x8b81,
+    LINK_STATUS: 0x8b82,
+    COLOR_BUFFER_BIT: 0x4000,
+    TRIANGLES: 0x0004,
+    createShader: () => ({}),
+    shaderSource() {},
+    compileShader() {},
+    getShaderParameter: () => true,
+    deleteShader() {},
+    createProgram: () => ({}),
+    attachShader() {},
+    linkProgram() {},
+    getProgramParameter: () => true,
+    useProgram() {},
+    deleteProgram() {},
+    getUniformLocation: (_p, n) => ({ n }),
+    viewport() {},
+    uniform1f() {},
+    uniform2f() {},
+    uniform3f() {},
+    uniform4f() {},
+    clearColor() {},
+    clear() { counters.clearCalls += 1; },
+    drawArrays() { counters.drawArraysCalls += 1; },
+    isContextLost: () => false,
+    getExtension: () => null,
+  });
+
+  // 1) Direct RENDER_WORKER_SRC state machine check (hd=0 blocks uninitialized resize redraw & clear/release resets hd=0)
+  {
+    const counters = { clearCalls: 0, drawArraysCalls: 0 };
+    const outbox = [];
+    const gl = makeMockGl(counters);
+    const cv = { width: 0, height: 0, addEventListener() {}, getContext: (k) => (k === 'webgl2' ? gl : null) };
+    const workerSb = {
+      Math, Uint8Array, Date, Error, String, Number, Object,
+      performance: { now: () => 100 },
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame() {},
+      postMessage(m) { outbox.push(m); },
+    };
+    workerSb.self = workerSb;
+    vm.runInNewContext(workerMod.RENDER_WORKER_SRC, workerSb);
+
+    workerSb.onmessage({ data: { type: 'init', mode: 'glow', canvas: cv, vs: 'v', fs: 'f', pw: 0, ph: 0, dpr: 1 } });
+    assert.equal(outbox.at(-1)?.type, 'ready');
+    assert.equal(counters.drawArraysCalls, 0);
+
+    // Unpaused resize before any draw must NOT draw default `cur`!
+    workerSb.onmessage({ data: { type: 'resize', pw: 800, ph: 240, dpr: 1, syncDraw: true } });
+    assert.equal(cv.width, 800);
+    assert.equal(counters.drawArraysCalls, 0, 'Worker must perform 0 drawArrays on resize before any draw (hd=0)');
+
+    // Active unpaused draw sets hd=1, allowing flicker-free sync redraw on resize
+    workerSb.onmessage({ data: { type: 'draw', dark: true, intensity: 0.4, presence: 1, reach: 0.5, prism: 0.3, surge: 0, speed: 1, spec: 0, sem: 0, dots: 1, timeSec: 12.2, still: false, anim: false } });
+    assert.equal(counters.drawArraysCalls, 1);
+    workerSb.onmessage({ data: { type: 'resize', pw: 900, ph: 260, dpr: 1, syncDraw: true } });
+    assert.equal(counters.drawArraysCalls, 2, 'Active unpaused glow with hd=1 must preserve flicker-free resize redraw');
+
+    // clear() clears framebuffer and resets hd=0 / pa=1
+    const prevClears = counters.clearCalls;
+    workerSb.onmessage({ data: { type: 'clear' } });
+    assert.ok(counters.clearCalls > prevClears);
+    workerSb.onmessage({ data: { type: 'resize', pw: 920, ph: 260, dpr: 1, syncDraw: true } });
+    assert.equal(counters.drawArraysCalls, 2, 'Resize after clear must not draw');
+
+    // release() resets hd=0 and releases 0x0 buffer
+    workerSb.onmessage({ data: { type: 'draw', dark: true, intensity: 0.4, presence: 1, reach: 0.5, prism: 0.3, surge: 0, speed: 1, spec: 0, sem: 0, dots: 1, timeSec: 12.5, still: true, anim: false } });
+    assert.equal(counters.drawArraysCalls, 3);
+    workerSb.onmessage({ data: { type: 'release' } });
+    assert.equal(cv.width, 0);
+    assert.equal(cv.height, 0);
+    workerSb.onmessage({ data: { type: 'resize', pw: 600, ph: 200, dpr: 1, syncDraw: true } });
+    assert.equal(counters.drawArraysCalls, 3, 'Resize after release must not draw');
+    workerSb.onmessage({ data: { type: 'dispose' } });
+  }
+
+  // 2) Full mountGlowWorker & conv-aura integration wired to real RENDER_WORKER_SRC
+  const workerRuns = [];
+  let rafSeq = 1;
+  try {
+    globalThis.Blob = class { constructor(parts) { this.parts = Array.isArray(parts) ? parts.join('') : String(parts || ''); } };
+    globalThis.URL = { createObjectURL: (blob) => { globalThis.URL._blobs.set(`blob:${workerRuns.length + 1}`, blob.parts); return `blob:${workerRuns.length + 1}`; }, revokeObjectURL() {}, _blobs: new Map() };
+    globalThis.OffscreenCanvas = class {
+      constructor(w, h) { this.width = w; this.height = h; this._counters = { clearCalls: 0, drawArraysCalls: 0 }; }
+      addEventListener() {}
+      getContext(type) { return type === 'webgl2' ? makeMockGl(this._counters) : null; }
+    };
+    globalThis.Worker = class {
+      constructor(url) {
+        const src = globalThis.URL._blobs.get(url) || '';
+        const rec = { sent: [], offscreen: null, sb: null };
+        workerRuns.push(rec);
+        const sb = {
+          Math, Uint8Array, Date, Error, String, Number, Object,
+          performance: { now: () => 100 },
+          requestAnimationFrame: () => 1,
+          cancelAnimationFrame() {},
+          postMessage: (d) => queueMicrotask(() => { if (!this._term) this.onmessage?.({ data: d }); }),
+        };
+        sb.self = sb;
+        vm.runInNewContext(src, sb);
+        rec.sb = sb;
+        this._rec = rec;
+        this.onmessage = null;
+        this.onerror = null;
+      }
+      postMessage(msg) {
+        this._rec.sent.push(msg);
+        if (msg?.canvas) this._rec.offscreen = msg.canvas;
+        // Defer init/probe delivery slightly so caller executes resize() -> clear() BEFORE ready arrives!
+        setTimeout(() => { if (!this._term) this._rec.sb.onmessage?.({ data: msg }); }, 5);
+      }
+      terminate() { this._term = true; }
+    };
+
+    const mkDom = (tag, tid = '') => {
+      const a = new Map();
+      if (tid) a.set('data-testid', tid);
+      const kids = [];
+      const el = {
+        tagName: tag.toUpperCase(),
+        className: '',
+        hidden: false,
+        isConnected: true,
+        parentElement: null,
+        clientWidth: 1200,
+        clientHeight: 900,
+        width: 0,
+        height: 0,
+        dataset: {},
+        style: { setProperty(k, v) { this[k] = v; } },
+        _counters: { clearCalls: 0, drawArraysCalls: 0 },
+        get firstChild() { return kids[0] || null; },
+        setAttribute: (k, v) => a.set(k, String(v)),
+        getAttribute: (k) => (a.has(k) ? a.get(k) : null),
+        hasAttribute: (k) => a.has(k),
+        removeAttribute: (k) => a.delete(k),
+        insertBefore(c) { c.parentElement = el; c.isConnected = true; kids.unshift(c); return c; },
+        appendChild(c) { c.parentElement = el; c.isConnected = true; kids.push(c); return c; },
+        replaceWith(c) {
+          c.parentElement = el.parentElement;
+          c.isConnected = true;
+          const idx = kids.indexOf(el);
+          if (el.parentElement?._children) {
+            const pArr = el.parentElement._children;
+            const i = pArr.indexOf(el);
+            if (i >= 0) pArr.splice(i, 1, c);
+          }
+          void idx;
+        },
+        remove() { el.isConnected = false; },
+        matches: (s) => tid === 'conversation-view' && s.includes('conversation-view'),
+        closest: () => null,
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener() {},
+        removeEventListener() {},
+        getContext(t) { return t === 'webgl2' ? makeMockGl(el._counters) : null; },
+        transferControlToOffscreen() { return new globalThis.OffscreenCanvas(this.width, this.height); },
+        _children: kids,
+      };
+      return el;
+    };
+
+    const seat = mkDom('div');
+    const convView = mkDom('div', 'conversation-view');
+    seat.appendChild(convView);
+    globalThis.performance = { now: () => 500 };
+    globalThis.requestAnimationFrame = () => rafSeq++;
+    globalThis.cancelAnimationFrame = () => {};
+    globalThis.document = {
+      hidden: false,
+      documentElement: mkDom('html'),
+      hasFocus: () => true,
+      createElement: (t) => mkDom(t),
+      addEventListener() {},
+      removeEventListener() {},
+      querySelector: () => null,
+      querySelectorAll: (s) => (s.includes('conversation-view') ? [convView] : []),
+    };
+    globalThis.window = {
+      devicePixelRatio: 1,
+      document: globalThis.document,
+      OffscreenCanvas: globalThis.OffscreenCanvas,
+      Worker: globalThis.Worker,
+      Blob: globalThis.Blob,
+      URL: globalThis.URL,
+      __agPrismRippleWorker: workerMod,
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    globalThis.__agPrismRippleWorker = workerMod;
+
+    // 2a) Startup race: uncached probe -> main webgl2 -> async probe passes -> onUpgradeReady mounts worker on idle conv
+    workerMod.resetProbeCache();
+    const ctlA = convAuraMod.createConvAuraController({
+      isDestroyed: () => false,
+      isHomeRippleEnabled: () => true,
+      isMotionStandardOrUltra: () => true,
+      isDarkTheme: () => true,
+      getMinFrameGapMs: () => 0,
+      isWindowFocused: () => true,
+      rippleCore,
+      setAttrIfChanged: (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); },
+      runGuardedMut: (fn) => fn(),
+    });
+    ctlA.sync();
+    await new Promise((r) => setTimeout(r, 40));
+    const instA = ctlA.getInstance();
+    assert.equal(instA.phase, 'idle');
+    assert.equal(instA.sleeping, true);
+    assert.equal(instA.drawCount, 0);
+    assert.equal(instA.glow.mode, 'worker-webgl2', 'onUpgradeReady must upgrade idle conv-aura cleanly to worker-webgl2');
+    const upgradeWorker = workerRuns.at(-1);
+    assert.ok(upgradeWorker.sent.some((m) => m.type === 'clear'), 'Pre-ready clear() must not be dropped before ready');
+    assert.equal(upgradeWorker.sent.some((m) => m.type === 'draw'), false, 'Idle upgrade must send 0 draw messages');
+    assert.equal(upgradeWorker.offscreen._counters.drawArraysCalls, 0, 'Worker framebuffer must execute 0 drawArrays on idle startup');
+    assert.ok(upgradeWorker.offscreen._counters.clearCalls >= 1, 'Worker framebuffer must be explicitly cleared');
+    ctlA.unmount();
+
+    // 2b) Startup race with cached probe: direct worker-webgl2 on completed idle conv
+    const runsBeforeCached = workerRuns.length;
+    const ctlB = convAuraMod.createConvAuraController({
+      isDestroyed: () => false,
+      isHomeRippleEnabled: () => true,
+      isMotionStandardOrUltra: () => true,
+      isDarkTheme: () => true,
+      getMinFrameGapMs: () => 0,
+      isWindowFocused: () => true,
+      rippleCore,
+      setAttrIfChanged: (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); },
+      runGuardedMut: (fn) => fn(),
+    });
+    ctlB.sync();
+    await new Promise((r) => setTimeout(r, 30));
+    const instB = ctlB.getInstance();
+    assert.equal(instB.glow.mode, 'worker-webgl2');
+    assert.equal(instB.phase, 'idle');
+    assert.equal(instB.drawCount, 0);
+    const directWorker = workerRuns[runsBeforeCached];
+    assert.ok(directWorker.sent.some((m) => m.type === 'clear'), 'Pre-ready clear() on cached startup must be delivered after ready');
+    assert.equal(directWorker.sent.some((m) => m.type === 'draw'), false);
+    assert.equal(directWorker.offscreen._counters.drawArraysCalls, 0, 'Cached startup on idle conv must execute 0 drawArrays');
+    ctlB.unmount();
+
+    // 2c) Pre-ready clear -> resize AND mount -> releaseBackingStore orderings
+    const cvC = mkDom('canvas');
+    const sC = workerMod.mountGlowWorker(cvC, { rippleCore, doc: globalThis.document, width: 600, height: 200, dpr: 1 });
+    const wC = workerRuns.at(-1);
+    sC.draw(100, true, 0.4);
+    sC.clear();
+    sC.resize(900, 300, 1);
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(wC.sent.some((m) => m.type === 'draw'), false, 'Pre-ready clear must cancel earlier pending draw');
+    assert.ok(wC.sent.some((m) => m.type === 'clear'));
+    assert.equal(wC.offscreen._counters.drawArraysCalls, 0, 'Subsequent pre-ready resize after clear must execute 0 drawArrays');
+    sC.dispose();
+
+    const cvD = mkDom('canvas');
+    const sD = workerMod.mountGlowWorker(cvD, { rippleCore, doc: globalThis.document, width: 600, height: 200, dpr: 1 });
+    const wD = workerRuns.at(-1);
+    sD.releaseBackingStore();
+    await new Promise((r) => setTimeout(r, 25));
+    assert.ok(wD.sent.some((m) => m.type === 'release'), 'Pre-ready releaseBackingStore must be delivered on ready');
+    assert.equal(wD.offscreen.width, 0, 'OffscreenCanvas width must be released to 0x0');
+    assert.equal(wD.offscreen._counters.drawArraysCalls, 0);
+    sD.dispose();
+  } finally {
+    workerMod.disposeAll();
+    workerMod.resetProbeCache();
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.performance = prevPerf;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCaf;
+    globalThis.__agPrismRippleWorker = prevRw;
+    globalThis.Blob = prevBlob;
+    globalThis.URL = prevUrl;
+    globalThis.Worker = prevWorker;
+    globalThis.OffscreenCanvas = prevOff;
+  }
+});

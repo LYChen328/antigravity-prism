@@ -490,7 +490,7 @@
       const resyncGlow = () => { if (state.width > 0 && state.height > 0) { resizeGlow(state.width, state.height, state.dpr || 0.72); wake(true); } };
 
       function mountGlow(p2d, sw) {
-        if (sw) { try { state.glow?.dispose?.(true); } catch {} swapCv(); }
+        if (sw) { drawnOnce = false; try { state.glow?.dispose?.(true); } catch {} swapCv(); }
         const wm = rw();
         let g = null;
         if (wm?.mountManagedGlow) {
