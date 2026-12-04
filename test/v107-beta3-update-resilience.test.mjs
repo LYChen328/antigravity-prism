@@ -789,7 +789,7 @@ test('任务 2: Daemon 透传思考 diagnose、接入 Channel 7 壁纸通道（m
   assert.equal(disposedWallpaper, 1, 'daemon.stop() must call wallpaperService.dispose()');
 });
 
-test('任务 2 & 3: 四端 --purge-data 补齐 obsidian-prism-wallpaper.json（普通卸载保留）且 README 补齐 AI 代装与思考翻译自检章节', async () => {
+test('任务 2 & 3: 四端 --purge-data 补齐 obsidian-prism-wallpaper.json（普通卸载保留）且 中英文 README 说明安装与守护状态核验', async () => {
   // 1) remove.js & tools/install-plugin.cjs 实测普通卸载保留、--purge-data 清理
   const workDir = mkTempDir('ag-prism-wp-purge-');
   try {
@@ -839,15 +839,15 @@ test('任务 2 & 3: 四端 --purge-data 补齐 obsidian-prism-wallpaper.json（�
   assert.ok(winSetup.includes('"obsidian-prism-wallpaper.json"'), 'Windows Setup --purge-data must include obsidian-prism-wallpaper.json');
   assert.ok(macSetup.includes('"obsidian-prism-wallpaper.json"'), 'macOS Setup --purge-data must include obsidian-prism-wallpaper.json');
 
-  // 3) README.md & README.en.md AI 代装规范与思考翻译自检核验
+  // 3) README.md & README.en.md 安装入口与守护状态核验
   const readmeZh = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8');
   const readmeEn = fs.readFileSync(path.join(ROOT_DIR, 'README.en.md'), 'utf8');
   assert.ok(readmeZh.includes('npm run install:plugin') && readmeZh.includes('node tools/install-plugin.cjs --status'));
   assert.ok(readmeZh.includes('严禁仅执行 `npm run inject`'));
-  assert.ok(readmeZh.includes('一键诊断'));
+  assert.ok(readmeZh.includes('installed: true') && readmeZh.includes('daemonAlive: true'));
   assert.ok(readmeEn.includes('npm run install:plugin') && readmeEn.includes('node tools/install-plugin.cjs --status'));
   assert.ok(readmeEn.includes('Do NOT use `npm run inject`'));
-  assert.ok(readmeEn.includes('1-Click Diagnose'));
+  assert.ok(readmeEn.includes('installed: true') && readmeEn.includes('daemonAlive: true'));
 });
 
 test('#229 [P1-6] (Windows C#): 内存级 hostKey 去重兜底、ACCESS_DENIED/无窗跳过 PowerShell 风暴、连续 2 次探活判死与 ConnectionRefused 立即判死', {
