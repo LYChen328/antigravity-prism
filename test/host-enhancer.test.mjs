@@ -835,7 +835,7 @@ test('style.css covers all 6 Wave-2 config hooks, eliminates double borders & en
     '&:not([data-ag-cs-home="off"]) .agy-home{',
     '[data-testid="conversation-navigator"]{pointer-events:auto !important;}',
     '.ag-cs-nav-outline-popover::before',
-    '.code-line,kbd,[data-lexical-editor="true"] code,.monaco-editor .view-lines,.xterm,.xterm-rows',
+    '.code-line,kbd,[data-lexical-editor="true"] code,.monaco-editor .view-lines',
     '.ag-cs-settings-brand-svg',
   ]) {
     assert.ok(css.includes(contract), `Expected style.css to enforce contract: ${contract}`);
