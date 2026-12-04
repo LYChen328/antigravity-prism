@@ -552,7 +552,8 @@
     const runMut = typeof ctx.runGuardedMut === 'function' ? ctx.runGuardedMut : (fn) => fn();
 
     const perfMode = normPerfMode(readLiveCfg(ctx, 'performanceMode', 'balanced'));
-    const ignoreRm = Boolean(readLiveCfg(ctx, 'ignoreReducedMotion', true));
+    const rawIgnoreRm = readLiveCfg(ctx, 'ignoreReducedMotion', true);
+    const ignoreRm = rawIgnoreRm === true || rawIgnoreRm === 'on' || rawIgnoreRm === 'true';
     const motionOff = readLiveCfg(ctx, 'motionLevel', 'ultra') === 'off';
     const chatFont = String(readLiveCfg(ctx, 'chatFont', 'default') || 'default');
     const chatFontCustom = String(readLiveCfg(ctx, 'chatFontCustom', '') || '');

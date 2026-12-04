@@ -138,6 +138,7 @@ return [
   const S_AUTO = O.freeze(mkSp(['auto', 'on', 'off']));
   const S_T = O.freeze(mkSp([true, false]));
   const S_F = O.freeze(mkSp([true, false], false));
+  const S_FONT_FAMILY = O.freeze({ type: 'string', default: '', maxLength: 160 });
 
   const PRISM_SETTINGS_SCHEMA = O.freeze({
     palette: mkSp(['obsidian', 'host', 'warm'], null, { claude: 'warm' }),
@@ -148,6 +149,8 @@ return [
     ambientIntensity: mkSp(['0', '35', '70', '100'], '100'),
     darkAura: mkSp(['subtle', 'balanced', 'vivid'], 'subtle'),
     motionLevel: mkSp(['off', 'subtle', 'standard', 'ultra'], 'ultra'),
+    performanceMode: mkSp(['balanced', 'performance', 'quality'], null, { auto: 'balanced', eco: 'performance' }),
+    ignoreReducedMotion: S_T,
     targetFps: mkSp(['60', '120', '180', 'native'], 'native'),
     homeLayout: mkSp(['studio', 'classic', 'off']),
     homeRipple: S_T,
@@ -162,7 +165,10 @@ return [
     smoothCaret: S_F,
     scrollBottomMotion: mkSp(['smooth', 'instant']),
     contextMenu: S_T,
-    codeFont: mkSp(['default', 'jetbrains', 'cascadia', 'sfmono']),
+    chatFont: mkSp(['default', 'system-sans', 'noto-sans', 'inter', 'harmony', 'custom']),
+    chatFontCustom: S_FONT_FAMILY,
+    codeFont: mkSp(['default', 'jetbrains', 'cascadia', 'sfmono', 'custom']),
+    codeFontCustom: S_FONT_FAMILY,
     codeLigatures: S_T,
     mascot: mkSp(['crab', 'minis', 'quad', 'quad-minis', 'off'], 'off', { dual: 'crab' }),
     sidebarRestyle: S_F,
@@ -1534,6 +1540,11 @@ return [
   const sanitizeKeyVal = (key, rawVal) => {
     if (!hasOwn(PRISM_SETTINGS_SCHEMA, key)) return { valid: false };
     const spec = PRISM_SETTINGS_SCHEMA[key];
+    if (spec.type === 'string') {
+      return typeof rawVal === 'string'
+        ? { valid: true, value: rawVal.replace(/[\0\r\n]/g, '').slice(0, spec.maxLength) }
+        : { valid: false };
+    }
     if (key === 'mascot') {
       if (typeof rawVal !== 'string') return { valid: false };
       const parsed = parseMascotSpec(rawVal);
@@ -1559,6 +1570,11 @@ return [
     }
     if ((key === 'periodicModelPicker' || key === 'omniModule' || key === 'sidebarStudio' || key === 'autoUpdate' || key === 'sidebarNavFold') && typeof val === 'boolean') val = val ? 'on' : 'off';
     if (key === 'convRipple' && typeof val === 'boolean') val = val ? 'medium' : 'off';
+    if (key === 'ignoreReducedMotion' && typeof val === 'string') {
+      const lower = val.trim().toLowerCase();
+      if (lower === 'on' || lower === 'true') val = true;
+      else if (lower === 'off' || lower === 'false') val = false;
+    }
     if (typeof spec.default === 'string' && typeof val === 'number' && Number.isFinite(val)) val = String(val);
     return spec.allowed.includes(val) ? { valid: true, value: val } : { valid: false };
   };

@@ -423,13 +423,17 @@ test('mountOrSyncSettingsSection mounts all 27 settings (including omniModule, l
     assert.equal(settingsPanel.SCENE_PRESETS.focus.sidebarCompact, undefined);
     assert.equal(settingsPanel.SCENE_PRESETS.ultra.motionLevel, 'ultra');
 
-    // 4. Async Export JSON awaits __agPrismThought.getConfig() Promise, normalizes 'tech' -> 'technical', strips secrets, and includes 34 keys
+    // 4. Export the live settings, await the thought profile and strip its secrets.
+    Object.assign(state, { chatFont: 'custom', chatFontCustom: 'Inter', codeFont: 'custom', codeFontCustom: 'Fira Code', performanceMode: 'quality', ignoreReducedMotion: false });
     const exportBtn = sec.querySelector('button[data-ag-cs-cfg-action="export"]');
     exportBtn.click();
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(clipboardWrites.length, 1);
     const exportedObj = JSON.parse(clipboardWrites[0]);
-    assert.equal(Object.keys(exportedObj.settings).length, 41);
+    assert.deepEqual(Object.keys(exportedObj.settings).sort(), Object.keys(settingsPanel.PRISM_SETTINGS_SCHEMA).sort());
+    for (const key of ['chatFont', 'chatFontCustom', 'codeFont', 'codeFontCustom', 'performanceMode', 'ignoreReducedMotion']) {
+      assert.equal(exportedObj.settings[key], state[key], key);
+    }
     assert.equal(exportedObj.settings.prismRim, true);
     assert.equal(exportedObj.settings.prismRimStyle, 'simple');
     assert.equal(exportedObj.settings.darkAura, 'subtle');
@@ -452,7 +456,8 @@ test('mountOrSyncSettingsSection mounts all 27 settings (including omniModule, l
     // 5. Cross-language Import JSON (zh-CN -> en) rebuilds panel, preserves green 'ok' status toast, and calls reloadConfig()
     const fileInput = sec.querySelector('input');
     const importPayload = JSON.stringify({
-      settings: { language: 'en', omniModule: 'off', linkTarget: 'builtin', thoughtTranslate: 'ai', thoughtView: 'bilingual' },
+      settings: { language: 'en', omniModule: 'off', linkTarget: 'builtin', thoughtTranslate: 'ai', thoughtView: 'bilingual',
+        chatFont: 'inter', codeFontCustom: 'Source Code Pro', performanceMode: 'eco', ignoreReducedMotion: 'on' },
       thought: { stylePreset: 'concise', customPrompt: 'Be concise' },
     });
     fileInput.files = [{ text: () => Promise.resolve(importPayload) }];
@@ -463,6 +468,10 @@ test('mountOrSyncSettingsSection mounts all 27 settings (including omniModule, l
     assert.equal(sec.getAttribute('data-ag-cs-lang'), 'en', 'Panel must rebuild in English');
     assert.equal(state.omniModule, 'off');
     assert.equal(state.linkTarget, 'builtin');
+    assert.equal(state.chatFont, 'inter');
+    assert.equal(state.codeFontCustom, 'Source Code Pro');
+    assert.equal(state.performanceMode, 'performance');
+    assert.equal(state.ignoreReducedMotion, true);
     assert.equal(reloadConfigCalls, 0, 'Streamlined settings does not mount deprecated thoughtUiHandle');
     assert.equal(savedThoughtPayloads.length, 1);
     const statusAfterImport = sec.querySelector('[data-ag-cs-cfg-status]');
