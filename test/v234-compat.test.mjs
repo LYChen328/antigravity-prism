@@ -518,11 +518,10 @@ test('v2.34.0 Orchestrator patch: Claude planner shows Claude icon & tunable Orc
   assert.equal(cpSrc.includes('if (!hideLock) drawLaserEtchedLock'), true);
   assert.equal(cpSrc.includes('sliderFillRatio'), true);
 
-  // 4) style.css defines frosted crystal knob with compact 32px mouse-tracking prism rim & crisp detent ticks
-  const cssSrc = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-  assert.equal(cssSrc.includes('32px circle at var(--knob-px'), true);
-  assert.equal(cssSrc.includes('.ces-tick.is-on'), true);
-  assert.equal(cssSrc.includes('.ces-knob-notch'), true);
+  // 4) effort-slider upstream-client owns frosted crystal knob styles; streamlined style.css omits native .ces-* overrides
+  const upCssSrc = fs.readFileSync(new URL('../vendor/effort-slider/upstream-client.js', import.meta.url), 'utf8');
+  assert.equal(upCssSrc.includes('.ces-tick.is-on'), true);
+  assert.equal(upCssSrc.includes('.ces-knob-notch'), true);
 
   // 5) ZCode / GLM / Z.ai & DeepSeek brand vector marks & row matching (PR #96)
   assert.equal(typeof mgc.BRAND_PATHS.zcode, 'string');

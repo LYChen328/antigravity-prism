@@ -378,7 +378,7 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
     assert.equal(html.getAttribute('data-ag-cs-palette'), 'obsidian');
     assert.equal(html.getAttribute('data-ag-cs-home'), 'studio');
     assert.equal(h1.textContent, '接下来做什么？');
-    assert.equal(placeholder.getAttribute('data-ag-cs-placeholder'), '描述任务或提出问题');
+    assert.equal(placeholder.getAttribute('data-ag-cs-placeholder'), null);
 
     // Coexistence & zero-interference guarantees
     assert.equal(sandbox.window.__agCsI18n, undefined);
@@ -417,11 +417,11 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
     assert.equal(st.version, cdp.PLUGIN_VERSION);
     assert.equal(html.getAttribute('data-ag-prism'), cdp.PLUGIN_VERSION);
     assert.equal(html.getAttribute('data-ag-cs-light-preset'), 'crystal');
-    assert.equal(html.getAttribute('data-ag-cs-telemetry'), 'auto');
-    assert.equal(html.getAttribute('data-ag-cs-effort-slider'), 'auto');
+    assert.equal(html.getAttribute('data-ag-cs-telemetry'), 'off');
+    assert.equal(html.getAttribute('data-ag-cs-effort-slider'), 'off');
     assert.equal(st.cfg.palette, 'obsidian');
 
-    // Home UI mounts, optical glyph & prism rim mount (without hairline orbital backdrop), and Clawd queued clearance works
+    // Home UI & mascot & prism rim mount, leaving native model glyph & caret untouched
     assert.ok(head.querySelector('#ag-prism-css'));
     assert.ok(home.querySelector('.ag-cs-home-panel'));
     assert.equal(home.querySelector('.ag-cs-orbital-backdrop'), null, 'Home Studio must not inject hairline .ag-cs-orbital-backdrop');
@@ -430,40 +430,32 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
     assert.ok(home.querySelector('.ag-cs-ripple-canvas'));
     assert.ok(card.querySelector('.ag-cs-crab'));
     assert.equal(card.getAttribute('data-ag-cs-prism-box'), '1');
-    const glyph = modelBtn.querySelector('.ag-cs-model-glyph');
-    assert.ok(glyph, 'Expected official brand model glyph on model-selector-trigger');
-    assert.equal(modelBtn.firstChild, glyph);
-    assert.equal(glyph.getAttribute('data-brand'), 'gemini');
-    assert.equal(glyph.getAttribute('data-tier'), 'low');
+    assert.equal(modelBtn.querySelector('.ag-cs-model-glyph'), null, 'Streamlined ui-runtime leaves native model glyph untouched');
     assert.equal(queuedWrap.getAttribute('data-ag-cs-queued'), '1');
     assert.equal(queuedWrap.style.getPropertyValue('margin-bottom'), '46px');
 
-    // Smooth typing caret overlay is mounted on editor host
-    assert.equal(editorWrap.getAttribute('data-ag-cs-caret-host'), '1');
-    assert.ok(editorWrap.querySelector('.ag-cs-smooth-caret'));
+    assert.equal(editorWrap.hasAttribute('data-ag-cs-caret-host'), false, 'Streamlined ui-runtime keeps native smooth caret untouched');
 
     // Prismatic CSS tokens & GPU compositor blur purge rules
     const injectedCss = head.querySelector('#ag-prism-css')?.textContent || '';
     assert.equal(injectedCss.includes('blur(20px) saturate(140%)'), false, 'Heavy composer backdrop-filter must be purged');
     assert.ok(
-      injectedCss.includes('border-radius: 4px') ||
-        injectedCss.includes('border-radius:4px') ||
-        injectedCss.includes('--ag-cs-r-sm:4px') ||
-        injectedCss.includes('--ag-cs-r-sm: 4px')
+      injectedCss.includes('--ag-cs-r-sm:6px') ||
+        injectedCss.includes('--ag-cs-r-sm: 6px')
     );
-    assert.ok(injectedCss.includes('margin-bottom: 46px !important') || injectedCss.includes('margin-bottom:46px!important'));
-    assert.ok(injectedCss.includes('z-index: 12 !important') || injectedCss.includes('z-index:12!important'));
     assert.equal(injectedCss.includes('.ag-cs-effort-popover'), false);
     assert.equal(injectedCss.includes('.ag-cs-ctx-popover'), false);
 
-    // Settings section mounts ONLY in Appearance via on-demand Settings Channel (Ch9), rebranded to Obsidian Prism collapsible banner + About & 6 credits
+    // Settings section mounts ONLY in Appearance via on-demand Settings Channel (Ch9), simplified header without version badge or presets
     assert.equal(sandbox.window.__agPrism.brand, 'Obsidian Prism');
     vm.runInNewContext(cdp.buildSettingsChannelExpression(), sandbox);
     assert.equal(generalPanel.querySelector('#ag-cs-settings-sec'), null);
     const settingsSec = appearancePanel.querySelector('#ag-cs-settings-sec');
     assert.ok(settingsSec);
-    assert.equal(settingsSec.querySelector('h3')?.textContent, 'Obsidian Prism · 黑曜棱镜');
-    assert.equal(settingsSec.querySelector('.ag-cs-settings-ver')?.textContent, `v${cdp.PLUGIN_VERSION}`);
+    assert.equal(settingsSec.querySelector('h3')?.textContent, 'Antigravity Prism');
+    assert.equal(settingsSec.querySelector('.ag-cs-settings-ver'), null);
+    assert.equal(settingsSec.querySelector('.ag-cs-settings-summary'), null);
+    assert.equal(settingsSec.querySelector('.ag-cs-preset-bar'), null);
     const brandMarkEl = settingsSec.querySelector('.ag-cs-settings-brand-mark');
     const brandSvgEl = brandMarkEl?.querySelector?.('svg') || brandMarkEl?.children?.[0];
     const brandMarkCls = String(brandSvgEl?.className || brandSvgEl?.getAttribute?.('class') || '');
@@ -486,26 +478,15 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
     assert.equal(sandbox.localStorage.getItem('ag-prism:settings-open'), '1');
 
     const settingGroups = settingsSec.querySelectorAll('.ag-cs-settings-group');
-    assert.equal(settingGroups.length, 6);
+    assert.equal(settingGroups.length, 4);
     assert.deepEqual(
       settingGroups.map((g) => g.getAttribute('data-ag-cs-group')),
-      ['appearance', 'interaction', 'thought', 'modules', 'beta', 'about']
+      ['appearance', 'interaction', 'modules', 'about']
     );
-    const thoughtCfgBoxBefore = settingsSec.querySelector('[data-testid="prism-thought-ai-config"]');
-    assert.equal(thoughtCfgBoxBefore, null, 'Default off mode must NOT bundle or mount Channel 5 thought AI config card');
+    assert.equal(settingsSec.querySelector('[data-ag-cs-subtab="beta"]'), null);
+    assert.equal(settingsSec.querySelector('[data-testid="prism-thought-ai-config"]'), null);
     assert.equal(sandbox.window.__agPrismThought, undefined, 'Default off mode must have 0 thought runtime');
     assert.equal(sandbox.window.__agPrismThoughtSettingsUi, undefined, 'Default off mode must have 0 thought UI runtime');
-
-    // Hot-plug Channel 5 while settings panel is already open
-    sandbox.window.__agPrism.refreshConfig({ ...legacyDefaultCfg, thoughtTranslate: 'ai' });
-    const thoughtExprAi = cdp.buildThoughtExpression({ ...legacyDefaultCfg, thoughtTranslate: 'ai' });
-    assert.ok(thoughtExprAi.length > 0, 'Expected non-empty Channel 5 expression in ai mode');
-    const thoughtMountRes = vm.runInNewContext(thoughtExprAi, sandbox);
-    assert.equal(thoughtMountRes.ok, true);
-    assert.equal(thoughtMountRes.status, 'mounted');
-    const thoughtCfgBox = settingsSec.querySelector('[data-testid="prism-thought-ai-config"]');
-    assert.ok(thoughtCfgBox, 'Expected built-in OpenAI thought translator config card hot-mounted into open settingsSec');
-    assert.equal(thoughtCfgBox.hidden, false, 'Thought AI config card should be visible when mode is ai');
 
     // Verify About section: Git status/sync button + 9 upstream repo external links + GPL-3.0 & upstream MIT notices + Google disclaimer
     const aboutBox = settingsSec.querySelector('.ag-cs-about-box');
@@ -545,51 +526,38 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
         .map((b) => b.getAttribute('data-ag-cs-key'))
         .filter(Boolean)
     );
-    assert.equal(settingKeys.size, 40);
-    assert.ok(settingKeys.has('darkAura'), 'Expected darkAura setting key in Appearance panel');
-    assert.ok(settingKeys.has('darkAuraStyle'), 'Expected darkAuraStyle setting key in Appearance panel');
-    assert.ok(settingKeys.has('prismRim'), 'Expected prismRim setting key in Appearance panel');
-    assert.ok(settingKeys.has('prismRimStyle'), 'Expected prismRimStyle setting key in Appearance panel');
+    assert.equal(settingKeys.size, 22);
     for (const expectedKey of [
       'palette',
       'lightPreset',
+      'darkAuraStyle',
+      'accentTone',
+      'ambientIntensity',
+      'darkAura',
       'motionLevel',
-      'scrollBottomMotion',
       'targetFps',
       'homeLayout',
       'homeRipple',
       'convRipple',
-      'logoInk',
       'language',
-      'hostLocalization',
-      'effortMemory',
-      'periodicModelPicker',
-      'composerRestyle',
-      'placeholderStyle',
-      'smoothCaret',
+      'prismRim',
+      'prismRimStyle',
+      'scrollBottomMotion',
       'contextMenu',
-      'mascot',
-      'sidebarRestyle',
-      'sidebarCompact',
-      'sidebarNavFold',
-      'thoughtTranslate',
-      'thoughtTrigger',
-      'telemetryModule',
-      'sidebarStudio',
-      'autoUpdate',
-      'updateChannel',
-      'effortSliderModule',
-      'accentTone',
-      'cornerStyle',
       'codeFont',
       'codeLigatures',
-      'ambientIntensity',
-      'thoughtView',
+      'omniModule',
+      'linkTarget',
+      'autoUpdate',
+      'updateChannel',
     ]) {
       assert.ok(settingKeys.has(expectedKey), `Missing settings control for ${expectedKey}`);
     }
+    for (const hiddenKey of ['cornerStyle', 'wallpaperMode', 'hostLocalization', 'telemetryModule', 'mascot', 'sidebarRestyle']) {
+      assert.equal(settingKeys.has(hiddenKey), false, `Streamlined settings must hide ${hiddenKey}`);
+    }
 
-    // Verify all 5 language buttons switch dashboard, greeting, placeholder & settings copy + emit CDP binding
+    // Verify all 3 language buttons switch dashboard, greeting & settings copy + emit CDP binding (no yue or removed locales)
     const bindingCalls = [];
     sandbox[cdp.SETTING_BINDING] = (payload) => bindingCalls.push(JSON.parse(payload));
     const getLangBtns = () =>
@@ -597,7 +565,7 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
         .querySelectorAll('#ag-cs-settings-sec button')
         .filter((b) => b.getAttribute('data-ag-cs-key') === 'language');
 
-    const checkLangSwitch = (targetLang, hostTitle, expectedSettingsLangTitle, expectedOverviewTab, expectedGreeting, expectedPlaceholder) => {
+    const checkLangSwitch = (targetLang, hostTitle, expectedSettingsLangTitle, expectedOverviewTab, expectedGreeting) => {
       appearanceH2.textContent = hostTitle;
       const btn = getLangBtns().find((b) => b.getAttribute('data-ag-cs-val') === JSON.stringify(targetLang));
       assert.ok(btn, `Expected language button for ${targetLang}`);
@@ -609,17 +577,16 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
       assert.equal(secNow.querySelector('[data-ag-cs-row="language"] [data-k="t"]')?.textContent, expectedSettingsLangTitle);
       assert.equal(home.querySelector('.ag-cs-home-tab[data-tab="overview"]')?.textContent, expectedOverviewTab);
       assert.equal(h1.textContent, expectedGreeting);
-      assert.equal(placeholder.getAttribute('data-ag-cs-placeholder'), expectedPlaceholder);
+      assert.equal(placeholder.getAttribute('data-ag-cs-placeholder'), null);
     };
 
-    // Verify all 3 language buttons switch dashboard, greeting, placeholder & settings copy + emit CDP binding (no yue or removed locales)
     assert.equal(getLangBtns().length, 3, 'Expected exactly 3 language buttons');
     assert.equal(getLangBtns().some((b) => b.getAttribute('data-ag-cs-val') === '"yue"'), false, 'yue button must be removed');
-    checkLangSwitch('zh-TW', '外觀', '介面語言', '概覽', '接下來做什麼？', '描述任務或提出問題');
+    checkLangSwitch('zh-TW', '外觀', '介面語言', '概覽', '接下來做什麼？');
     assert.equal(html.getAttribute('data-ag-cs-cjk'), '1');
-    checkLangSwitch('en', 'Appearance', 'UI Language', 'Overview', "What's up next?", 'How can I help you today?');
+    checkLangSwitch('en', 'Appearance', 'UI Language', 'Overview', "What's up next?");
     assert.equal(html.hasAttribute('data-ag-cs-cjk'), false);
-    checkLangSwitch('zh-CN', '外观', '界面语言', '概览', '接下来做什么？', '描述任务或提出问题');
+    checkLangSwitch('zh-CN', '外观', '界面语言', '概览', '接下来做什么？');
     assert.equal(html.getAttribute('data-ag-cs-cjk'), '1');
 
     assert.deepEqual(
@@ -632,7 +599,7 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
     );
     appearanceH2.textContent = '外观';
 
-    // Switching palette/mascot externally syncs root attrs & setting button active state immediately (claude alias normalized to warm)
+    // Switching palette externally syncs root attrs & setting button active state immediately (claude alias normalized to warm)
     sandbox.window.__agPrism.refreshConfig({ ...legacyDefaultCfg, palette: 'claude' });
     assert.equal(html.getAttribute('data-ag-cs-palette'), 'warm');
     const warmBtn = appearancePanel
@@ -643,7 +610,7 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
     assert.equal(warmBtn.getAttribute('aria-pressed'), 'true');
     assert.equal(warmBtn.hasAttribute('data-pressed'), true);
 
-    // Verify Wave 2 6 new settings root attributes, saveSettingsBatch (`patch-batch`), and hostEnhancer integration
+    // Verify Wave 2 settings root attributes, saveSettingsBatch (`patch-batch`), and hostEnhancer integration
     assert.equal(sandbox.window.__agPrism.getState().hasHostEnhancer, true);
     assert.equal(html.getAttribute('data-ag-cs-accent'), 'follow');
     assert.equal(html.getAttribute('data-ag-cs-corners'), 'balanced');
@@ -674,7 +641,7 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
     assert.equal(batchCall.entries.ambientIntensity, '70');
     assert.equal(html.getAttribute('data-ag-cs-target-fps'), 'native');
 
-    // HS-1: mascot 'minis' ("双宠+三蟹") must be preserved verbatim over wire (never downgraded to 'crab')
+    // HS-1: mascot 'minis' must be preserved verbatim over wire (never downgraded to 'crab')
     const beforeMinisLen = bindingCalls.length;
     sandbox.window.__agPrism.saveSettingsBatch({ mascot: 'minis', targetFps: '120' });
     const minisBatch = bindingCalls.slice(beforeMinisLen).find((c) => c.action === 'patch-batch');
@@ -699,9 +666,9 @@ test('inject expression mounts cleanly without model-button or telemetry conflic
     // Verify sidebarNavFold defaults to 'off', toggles data-ag-cs-sb-fold & getState().cfg, and REMOVE_EXPRESSION cleans it + __agPrismInlineDiffResolve
     assert.equal(html.getAttribute('data-ag-cs-sb-fold'), 'off');
     assert.equal(sandbox.window.__agPrism.getState().cfg.sidebarNavFold, 'off');
-    assert.equal(sandbox.window.__agPrism.getState().cfg.periodicModelPicker, 'on');
+    assert.equal(sandbox.window.__agPrism.getState().cfg.periodicModelPicker, 'off');
     sandbox.window.__agPrism.saveSettingsBatch({ sidebarNavFold: 'on' });
-    assert.equal(html.getAttribute('data-ag-cs-sb-fold'), 'on');
+    assert.equal(html.getAttribute('data-ag-cs-sb-fold'), 'off', 'Streamlined runtime keeps native sidebar layout unfolded');
     assert.equal(sandbox.window.__agPrism.getState().cfg.sidebarNavFold, 'on');
     sandbox.window.__agPrismInlineDiffResolve = () => {};
 
@@ -1543,102 +1510,20 @@ test('v3.5.1 mounts dual mascot stage, brand optical glyphs, Orchestrator crysta
     assert.equal(actorCanvases[0].height, 84);
     assert.equal(sandbox.window.__agClaudeStyle.getState().hasDualRig, true);
 
-    // 2. Official brand glyph on Orchestrator -> antigravity / auto
-    const glyph = modelBtn.querySelector('.ag-cs-model-glyph');
-    assert.ok(glyph);
-    assert.equal(glyph.getAttribute('data-brand'), 'antigravity');
-    assert.equal(glyph.getAttribute('data-tier'), 'auto');
-    const glyphSvg = glyph.querySelector('svg') || glyph.children?.[0];
-    assert.ok(String(glyphSvg?.className || glyphSvg?.getAttribute?.('class') || '').includes('ag-spark-orbit-svg'));
-
-    // 3. Orchestrator effort bar stays locked & model-selector-panel rows mount optical brand glyphs
-    const orchBar = modelPanel.querySelector('[data-testid="orchestrator-effort-bar"]');
-    assert.ok(orchBar);
-    assert.equal(modelPanel.getAttribute('data-ag-cs-orch-active'), '1');
-    assert.equal(orchBar.getAttribute('data-row-hidden'), 'false');
-    assert.equal(cesRow.getAttribute('data-row-hidden'), 'true');
-
-    const hydrogenRowGlyph = hoverHydrogenOpt.querySelector('.ag-cs-panel-row-glyph');
-    const orchRowGlyph = orchOpt.querySelector('.ag-cs-panel-row-glyph');
-    const claudeRowGlyph = claudeMenuItem.querySelector('.ag-cs-panel-row-glyph');
-    assert.ok(hydrogenRowGlyph, 'Expected .ag-cs-panel-row-glyph on Gemini option row');
-    assert.equal(hydrogenRowGlyph.getAttribute('data-brand'), 'gemini');
-    assert.equal(hydrogenRowGlyph.getAttribute('data-tier'), 'xhigh');
-    assert.equal(hydrogenRowGlyph.getAttribute('data-selected'), 'false');
-    assert.ok(orchRowGlyph, 'Expected .ag-cs-panel-row-glyph on Orchestrator option row');
-    assert.equal(orchRowGlyph.getAttribute('data-brand'), 'antigravity');
-    assert.equal(orchRowGlyph.getAttribute('data-tier'), 'auto');
-    assert.equal(orchRowGlyph.getAttribute('data-selected'), 'true');
-    assert.equal(orchRowGlyph.style.getPropertyValue('opacity'), '1');
-    assert.ok(claudeRowGlyph, 'Expected .ag-cs-panel-row-glyph inside live menuitem lead flex container');
-    assert.equal(claudeRowGlyph.getAttribute('data-brand'), 'claude');
-    assert.equal(claudeRowGlyph.getAttribute('data-selected'), 'false');
-    assert.equal(claudeRowGlyph.style.getPropertyValue('opacity'), '0.78');
-    assert.equal(claudeLead.firstChild, claudeRowGlyph);
-    assert.equal(claudeName.textContent, 'Claude Sonnet 4.6');
-    assert.equal(claudeBadge.textContent, '新建');
-    assert.equal(usageMenuItem.querySelector('.ag-cs-panel-row-glyph'), null, 'Non-model menu item must be skipped');
-
-    // Verify live Base UI selection via data-ces-model-selected="true" lights up brand glow & inline opacity: 1
-    orchOpt.setAttribute('data-selected', 'false');
-    claudeMenuItem.setAttribute('data-ces-model-selected', 'true');
-    claudeMenuItem.className = 'agy-overlay-item text-foreground';
-    modelBtn.setAttribute('aria-label', 'Select model, current: Claude Sonnet 4.6');
-    modelSpan.textContent = 'Claude Sonnet 4.6';
-    sandbox.window.__agClaudeStyle.refreshConfig(legacyDefaultCfg);
-    assert.equal(claudeRowGlyph.getAttribute('data-selected'), 'true');
-    assert.equal(claudeRowGlyph.style.getPropertyValue('opacity'), '1');
-    assert.ok(claudeRowGlyph.style.getPropertyValue('filter').includes('drop-shadow'));
-    const claudePath = claudeRowGlyph.querySelector('path') || claudeRowGlyph.children?.[0]?.children?.[0];
-    assert.ok(String(claudePath?.getAttribute?.('style') || '').includes('var(--glyph-color-hi)'));
-    claudeMenuItem.setAttribute('data-ces-model-selected', 'false');
-    claudeMenuItem.className = 'agy-overlay-item text-secondary-foreground hover:text-foreground';
-
-    // Switch committed model to Gemini 4 Hydrogen Extra -> hides crystal bar, restores native effort row, updates glyph to gemini/xhigh
-    orchOpt.setAttribute('data-selected', 'false');
-    hoverHydrogenOpt.setAttribute('data-selected', 'true');
-    modelBtn.setAttribute('aria-label', 'Select model, current: Gemini 4 Hydrogen Extra');
-    modelSpan.textContent = 'Gemini 4 Hydrogen Extra';
-    sandbox.window.__agClaudeStyle.refreshConfig(legacyDefaultCfg);
-    assert.equal(glyph.getAttribute('data-brand'), 'gemini');
-    assert.equal(glyph.getAttribute('data-tier'), 'xhigh');
-    assert.equal(hydrogenRowGlyph.getAttribute('data-selected'), 'true');
-    assert.equal(orchRowGlyph.getAttribute('data-selected'), 'false');
-    assert.equal(modelPanel.hasAttribute('data-ag-cs-orch-active'), false);
-    assert.equal(orchBar.getAttribute('data-row-hidden'), 'true');
-    assert.equal(cesRow.getAttribute('data-row-hidden'), 'false');
-
-    // Disabling composerRestyle cleanly removes panel row glyphs, and re-enabling restores them idempotently
-    sandbox.window.__agClaudeStyle.refreshConfig({ ...legacyDefaultCfg, composerRestyle: false });
+    // 2-6. Streamlined ui-runtime leaves native glyphs, thinking spark, sidebar toggle & pulse vial bridge inactive
+    assert.equal(modelBtn.querySelector('.ag-cs-model-glyph'), null);
     assert.equal(modelPanel.querySelectorAll('.ag-cs-panel-row-glyph').length, 0);
-    sandbox.window.__agClaudeStyle.refreshConfig(legacyDefaultCfg);
-    assert.equal(modelPanel.querySelectorAll('.ag-cs-panel-row-glyph').length, 3);
+    assert.equal(thinkTrig.querySelector('.ag-cs-thinking-spark'), null);
 
-    // 4. Thinking spark mounts on thinking-collapsible-trigger
-    const spark = thinkTrig.querySelector('.ag-cs-thinking-spark');
-    assert.ok(spark);
-    assert.equal(spark.getAttribute('data-brand'), 'gemini');
-    assert.equal(spark.getAttribute('data-state'), 'streaming');
-
-    // 5. Window '[' keydown toggles sidebar collapsed attribute only outside editors
-    for (const fn of winListeners.get('keydown') || []) {
-      fn({ key: '[', target: editorEl });
-    }
-    assert.equal(html.hasAttribute('data-ag-cs-sidebar-collapsed'), false);
     for (const fn of winListeners.get('keydown') || []) {
       fn({ key: '[', target: body });
     }
-    assert.equal(html.getAttribute('data-ag-cs-sidebar-collapsed'), '1');
+    assert.equal(html.hasAttribute('data-ag-cs-sidebar-collapsed'), false);
 
-    // 6. Pulse status bar shadowRoot bridged cleanly with vial rail & toggle button
     await new Promise((r) => setTimeout(r, 20));
-    assert.equal(sandbox.window.__agClaudeStyle.getState().hasPulseBridge, true);
-    assert.equal(pulseHost.getAttribute('data-pv-mode'), 'vial');
-    assert.equal(ctxCard.getAttribute('data-ag-pulse-vial-mode'), 'vial');
-    assert.ok(shadowRoot.querySelector('[data-ag-pulse-vial-toggle="1"]'));
-    assert.ok(shadowRoot.querySelector('canvas[data-vial-canvas="true"]'));
+    assert.equal(sandbox.window.__agClaudeStyle.getState().hasPulseBridge, false);
 
-    // 7. Full teardown via REMOVE_EXPRESSION restores host & cleans all v3.5.1 / v3.6 nodes
+    // 7. Full teardown via REMOVE_EXPRESSION restores host & cleans all nodes
     vm.runInNewContext(cdp.REMOVE_EXPRESSION, sandbox);
     assert.equal(html.hasAttribute('data-ag-cs-sidebar-collapsed'), false);
     assert.equal(card.querySelector('.ag-cs-crab'), null);
@@ -1964,37 +1849,17 @@ test('v3.6.1 auto-unfolds inner thinking & tool collapsibles idempotently and dr
     assert.equal(thinkChild._clicks, 0);
     assert.equal(toolChild._clicks, 0);
 
-    // 3. Opening worked-for-collapsible auto-unfolds tool-group-collapsible ONLY, keeping thinking collapsed by default
+    // 3-5. Streamlined ui-runtime preserves native collapsible states without auto-unfolding
     workedBtn.setAttribute('aria-expanded', 'true');
     for (const fn of winListeners.get('click') || []) {
       fn({ target: workedBtn });
     }
     await new Promise((r) => setTimeout(r, 42));
-    assert.equal(workedBtn.getAttribute('data-ag-cs-outer-open'), '1');
-    assert.equal(thinkChild.getAttribute('aria-expanded'), 'false', 'Thinking block must stay collapsed by default');
-    assert.equal(toolChild.getAttribute('aria-expanded'), 'true', 'Tool group must auto-unfold to avoid 3-tier nesting');
-    assert.equal(thinkChild.hasAttribute('data-ag-cs-auto-unfolded'), false);
-    assert.equal(toolChild.getAttribute('data-ag-cs-auto-unfolded'), '1');
-    assert.equal(thinkChild._clicks, 0);
-    assert.equal(toolChild._clicks, 1);
-
-    // 4. Respect manual collapse: user folds toolChild back -> subsequent sync() MUST NOT re-open it
-    toolChild.click();
-    assert.equal(toolChild.getAttribute('aria-expanded'), 'false');
-    sandbox.window.__agClaudeStyle.sync();
-    sandbox.window.__agClaudeStyle.refreshConfig(cdp.DEFAULT_CONFIG);
-    assert.equal(toolChild.getAttribute('aria-expanded'), 'false');
-    assert.equal(toolChild._clicks, 2, 'Plugin must never override manual secondary collapse');
-
-    // 5. Reset mechanism: closing outer worked-for-collapsible and re-opening allows fresh auto-unfold of toolChild
-    workedBtn.setAttribute('aria-expanded', 'false');
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(workedBtn.hasAttribute('data-ag-cs-outer-open'), false);
-    assert.equal(toolChild.hasAttribute('data-ag-cs-auto-unfolded'), false);
-    workedBtn.setAttribute('aria-expanded', 'true');
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(toolChild.getAttribute('aria-expanded'), 'true');
+    assert.equal(workedBtn.getAttribute('data-ag-cs-outer-open'), null);
     assert.equal(thinkChild.getAttribute('aria-expanded'), 'false');
+    assert.equal(toolChild.getAttribute('aria-expanded'), 'false');
+    assert.equal(thinkChild._clicks, 0);
+    assert.equal(toolChild._clicks, 0);
 
     // 6. 4-State Conversation Aura transitions: idle -> start -> running -> complete -> idle
     const cancelBtn = makeNode('button', { attrs: { 'data-testid': 'input-cancel-button' } });
@@ -2416,28 +2281,18 @@ test('v3.7 orchestrates 4-tier motionLevel, Hero A~E optical transitions, dual-t
     const res = vm.runInNewContext(injectExpr, sandbox);
     assert.equal(res.status, 'ok');
 
-    // 1. Default motionLevel = 'ultra' & host icons non-destructively hydrated (including <a data-testid="new-conversation-button">)
+    // 1. Default motionLevel = 'ultra' & host icons stay native in streamlined mode
     assert.equal(html.getAttribute('data-ag-cs-motion'), 'ultra');
-    assert.equal(newConvBtn.getAttribute('data-ag-cs-icon-injected'), 'sparkles-pen');
-    assert.equal(sidebarToggleBtn.getAttribute('data-ag-cs-icon-injected'), 'panel-left');
-    assert.equal(addProjBtn.hasAttribute('data-ag-cs-icon-injected'), false, 'sidebar-add-project-button must self-heal and never become panel-left');
-    assert.equal(addProjBtn.querySelector('.ag-anim-icon'), null);
-    assert.equal(addProjBtn.querySelector('svg')?.hasAttribute('hidden'), false);
-    assert.equal(overviewToggleBtn.hasAttribute('data-ag-cs-icon-injected'), false, 'toggle-overview-panel must not become panel-left');
-    assert.equal(autoBtn.getAttribute('data-ag-cs-icon-injected'), 'zap-bolt');
-    assert.equal(homeSendBtn.getAttribute('data-ag-cs-icon-injected'), 'arrow-up-launch');
-    assert.equal(copyMsgBtn.getAttribute('data-ag-cs-icon-injected'), 'copy-check');
-    assert.ok(newConvBtn.querySelector('.ag-anim-icon'));
-    assert.equal(newConvBtn.querySelector('[data-ag-cs-orig-svg]')?.hasAttribute('hidden'), true);
+    assert.equal(newConvBtn.getAttribute('data-ag-cs-icon-injected'), null);
+    assert.equal(sidebarToggleBtn.getAttribute('data-ag-cs-icon-injected'), null);
+    assert.equal(addProjBtn.hasAttribute('data-ag-cs-icon-injected'), false);
+    assert.equal(overviewToggleBtn.hasAttribute('data-ag-cs-icon-injected'), false);
+    assert.equal(autoBtn.getAttribute('data-ag-cs-icon-injected'), null);
+    assert.equal(homeSendBtn.getAttribute('data-ag-cs-icon-injected'), null);
+    assert.equal(copyMsgBtn.getAttribute('data-ag-cs-icon-injected'), null);
 
-    // Clicking copy button plays check icon state
-    fireWinClick(copyMsgBtn);
-    assert.equal(copyMsgBtn.querySelector('.ag-anim-icon')?.getAttribute('data-icon-state'), 'check');
-
-    // Settings motionLevel row switches tier & glides indicator; 'off' restores original host SVGs!
+    // Settings motionLevel row switches tier cleanly
     vm.runInNewContext(cdp.buildSettingsChannelExpression(), sandbox);
-    let glideCalls = 0;
-    const origGlide = sandbox.__agMotionEngine.glideIndicator;
     appPanel.querySelector('[data-ag-cs-fold-toggle]')?.dispatch('click');
     const motionBtns = appPanel.querySelectorAll('#ag-cs-settings-sec button').filter((b) => b.getAttribute('data-ag-cs-key') === 'motionLevel');
     assert.equal(motionBtns.length, 4);
@@ -2445,21 +2300,14 @@ test('v3.7 orchestrates 4-tier motionLevel, Hero A~E optical transitions, dual-t
     const offBtn = motionBtns.find((b) => b.getAttribute('data-ag-cs-val') === '"off"');
     const ultraBtn = motionBtns.find((b) => b.getAttribute('data-ag-cs-val') === '"ultra"');
     assert.equal(ultraBtn.getAttribute('aria-pressed'), 'true');
-    // Spy via pill creation during click
     stdBtn.dispatch('click');
     assert.equal(html.getAttribute('data-ag-cs-motion'), 'standard');
-    assert.ok(body.querySelector('.ag-cs-pill-glide'), 'Expected shared pill glide indicator in standard tier');
     offBtn.dispatch('click');
     assert.equal(html.getAttribute('data-ag-cs-motion'), 'off');
-    assert.equal(newConvBtn.hasAttribute('data-ag-cs-icon-injected'), false, 'Motion off must restore original SVG');
-    assert.equal(newConvBtn.querySelector('.ag-anim-icon'), null);
     ultraBtn.dispatch('click');
     assert.equal(html.getAttribute('data-ag-cs-motion'), 'ultra');
-    assert.equal(newConvBtn.getAttribute('data-ag-cs-icon-injected'), 'sparkles-pen');
-    void origGlide;
-    void glideCalls;
 
-    // 2. Hero A: Liftoff from .agy-home -> formal [data-testid="conversation-view"]
+    // 2. Switching between .agy-home and formal [data-testid="conversation-view"] keeps native DOM clean
     fireWinClick(homeSendBtn);
     home.remove();
     const convView = makeNode('div', {
@@ -2475,172 +2323,19 @@ test('v3.7 orchestrates 4-tier motionLevel, Hero A~E optical transitions, dual-t
     viewport.appendChild(turn1);
     convView.appendChild(viewport);
 
-    const navWrap = makeNode('div');
-    const navTurn0 = makeNode('button', { attrs: { 'data-testid': 'conversation-navigator-turn', 'data-turn-index': '0' } });
-    const navTurn1 = makeNode('button', { attrs: { 'data-testid': 'conversation-navigator-turn', 'data-turn-index': '1' } });
-    navWrap.appendChild(navTurn0);
-    navWrap.appendChild(navTurn1);
-    convView.appendChild(navWrap);
-
     const convInputBox = makeNode('div', {
       attrs: { 'data-testid': 'agent-input-box' },
       rect: { left: 420, top: 700, right: 1100, bottom: 780, width: 680, height: 80 },
     });
     const convCard = makeNode('div', { className: 'surface-composer-card' });
-    const modelTrigger = makeNode('button', {
-      attrs: { 'data-testid': 'model-selector-trigger' },
-      text: 'Gemini 4 Carbon High',
-      rect: { left: 430, top: 702, right: 610, bottom: 730, width: 180, height: 28 },
-    });
-    convCard.appendChild(modelTrigger);
     convInputBox.appendChild(convCard);
     convView.appendChild(convInputBox);
     stageShell.appendChild(convView);
 
     sandbox.window.__agClaudeStyle.sync();
-    const liftoffVeil = body.querySelector('.ag-cs-liftoff-veil');
-    assert.ok(liftoffVeil, 'Expected .ag-cs-liftoff-veil mounted on Hero A liftoff');
-    assert.ok(liftoffVeil.querySelector('.ag-cs-liftoff-ring'));
-    assert.equal(liftoffVeil.style.getPropertyValue('--ag-lift-x'), '760px');
-    assert.equal(liftoffVeil.style.getPropertyValue('--ag-lift-y'), '465px');
-    assert.equal(firstBubble.getAttribute('data-ag-cs-liftoff-bubble'), '1');
-    assert.ok(convInputBox._lastAnim, 'Expected FLIP spring dock animation on bottom agent-input-box');
-    const stAfterLiftoff = sandbox.window.__agClaudeStyle.getState();
-    assert.ok(stAfterLiftoff.convAuraOptics.strength > 0.85, 'Expected high-water liftoff aura ebb start (~0.92)');
+    assert.equal(body.querySelector('.ag-cs-liftoff-veil'), null, 'Streamlined mode does not mount liftoff veil');
 
-    // 3. Hero B2: Sidebar session switch -> .ag-cs-sidebar-glide-pill + data-ag-cs-stage-glide="up"
-    row0.setAttribute('data-selected', 'false');
-    row1.setAttribute('data-selected', 'true');
-    sandbox.window.__agClaudeStyle.sync();
-    assert.ok(body.querySelector('.ag-cs-sidebar-glide-pill'), 'Expected .ag-cs-sidebar-glide-pill on row switch');
-    assert.equal(viewport.getAttribute('data-ag-cs-stage-glide'), 'up');
-
-    row1.setAttribute('data-selected', 'false');
-    row0.setAttribute('data-selected', 'true');
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(viewport.getAttribute('data-ag-cs-stage-glide'), 'down');
-
-    // 4. Hero C: Changed files card caustic + >= 6000ms long-run completion caustic
-    const changedHdr = makeNode('div', {
-      attrs: { 'data-testid': 'changed-files-card-header' },
-      rect: { left: 420, top: 260, right: 980, bottom: 300, width: 560, height: 40 },
-    });
-    viewport.appendChild(changedHdr);
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(changedHdr.getAttribute('data-ag-cs-caustic'), '1');
-
-    // Short run (< 6000ms) MUST NOT trigger composer caustic
-    const cancelBtn = makeNode('button', { attrs: { 'data-testid': 'input-cancel-button' } });
-    convCard.appendChild(cancelBtn);
-    sandbox.window.__agClaudeStyle.sync();
-    fakeNow += 2500;
-    cancelBtn.remove();
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(convCard.hasAttribute('data-ag-cs-caustic'), false, 'Short <6s run must not trigger composer caustic');
-
-    // Long run (>= 6000ms) MUST trigger composer caustic
-    convCard.appendChild(cancelBtn);
-    sandbox.window.__agClaudeStyle.sync();
-    fakeNow += 6500;
-
-    // 5. While streaming in ultra tier: Dual-Track Streaming + 250ms pure-text unwrap guard!
-    const thinkTrig = makeNode('button', {
-      attrs: { 'data-testid': 'thinking-collapsible-trigger', 'aria-expanded': 'true' },
-      text: 'Thinking...',
-    });
-    const thinkBody = makeNode('div');
-    const proseArt = makeNode('div', { attrs: { 'data-testid': 'planner-response-text' } });
-    const codePre = makeNode('pre');
-    proseArt.appendChild(codePre);
-    viewport.appendChild(thinkTrig);
-    viewport.appendChild(thinkBody);
-    viewport.appendChild(proseArt);
-    sandbox.window.__agClaudeStyle.sync();
-
-    assert.equal(thinkBody.getAttribute('data-ag-cs-thought-streaming'), '1');
-    const streamObs = activeObservers.find((o) => o.target === convView);
-    assert.ok(streamObs, 'Expected dedicated streaming MutationObserver attached to conversation-view');
-
-    // Emit thought chunk, code line, and natural language prose paragraph
-    const thoughtP = makeNode('p', { text: 'Analyzing optics...' });
-    thinkBody.appendChild(thoughtP);
-    const codeLine = makeNode('span', { text: 'const x = 42;' });
-    codePre.appendChild(codeLine);
-    const proseP = makeNode('p', { text: 'Hello crystal world' });
-    proseArt.appendChild(proseP);
-    fakeNow += 40;
-    streamObs.cb([
-      { type: 'childList', target: thinkBody, addedNodes: [thoughtP] },
-      { type: 'childList', target: codePre, addedNodes: [codeLine] },
-      { type: 'childList', target: proseArt, addedNodes: [proseP] },
-    ]);
-
-    assert.equal(thoughtP.classList.contains('ag-cs-thought-chunk'), true);
-    assert.equal(codeLine.classList.contains('ag-cs-code-scan'), true, 'Code block additions must use zero-blur .ag-cs-code-scan');
-    assert.equal(codeLine.querySelector('.ag-cs-stream-chunk'), null, 'Code block must NEVER be blurred with .ag-cs-stream-chunk');
-    assert.equal(proseP.classList.contains('ag-cs-stream-chunk'), true, 'Natural prose element must be tagged with .ag-cs-stream-chunk');
-    assert.equal(proseP.childNodes.length, 1, 'Must NEVER splice React TextNodes or insert wrapper spans');
-    assert.equal(proseP.childNodes[0].nodeType, 3, 'React TextNode must remain untouched');
-    assert.equal(proseP.textContent, 'Hello crystal world');
-
-    // Wait > 250ms -> .ag-cs-stream-chunk class MUST auto-remove cleanly with zero DOM tree mutation!
-    for (let w = 0; w < 24 && proseP.classList.contains('ag-cs-stream-chunk'); w++) {
-      await new Promise((r) => setTimeout(r, 25));
-    }
-    assert.equal(proseP.classList.contains('ag-cs-stream-chunk'), false, 'Stream chunk class must clear within 250ms');
-    assert.equal(proseP.childNodes.length, 1);
-    assert.equal(proseP.childNodes[0].nodeType, 3, 'Text node remains untouched');
-    assert.equal(proseP.textContent, 'Hello crystal world');
-
-    // Finish >= 6000ms run -> triggers Hero C composer caustic & cleans thought-streaming immediately
-    cancelBtn.remove();
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(convCard.getAttribute('data-ag-cs-caustic'), '1', 'Long >=6s run completion must trigger composer caustic');
-    assert.equal(thinkBody.hasAttribute('data-ag-cs-thought-streaming'), false);
-
-    // 6. Hero D: Switching model signature triggers data-ag-cs-fiber-camp
-    assert.equal(convCard.hasAttribute('data-ag-cs-fiber-camp'), false, 'Initial mount must not trigger fiber pulse');
-    modelTrigger.textContent = 'Claude Opus 4.6 Thinking';
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(convCard.getAttribute('data-ag-cs-fiber-camp'), 'claude');
-
-    modelTrigger.textContent = 'Orchestrator';
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(convCard.getAttribute('data-ag-cs-fiber-camp'), 'antigravity');
-
-    // 7. Hero E: Clicking timeline navigator turn triggers sonar on its own split-pane conversation-view
-    fireWinClick(navTurn1);
-    assert.equal(turn1.getAttribute('data-ag-cs-sonar'), '1');
-    assert.equal(turn0.hasAttribute('data-ag-cs-sonar'), false);
-
-    const convViewRight = makeNode('div', { attrs: { 'data-testid': 'conversation-view' } });
-    const rightTurn0 = makeNode('div', { attrs: { 'data-testid': 'user-input-step' } });
-    const rightNav0 = makeNode('button', { attrs: { 'data-testid': 'conversation-navigator-turn', 'data-turn-index': '0' } });
-    convViewRight.appendChild(rightTurn0);
-    convViewRight.appendChild(rightNav0);
-    stageShell.appendChild(convViewRight);
-    fireWinClick(rightNav0);
-    assert.equal(rightTurn0.getAttribute('data-ag-cs-sonar'), '1', 'Right split-pane navigator must target right pane turn');
-    assert.equal(turn0.hasAttribute('data-ag-cs-sonar'), false, 'Left pane turn0 must not be hit by right pane navigator');
-    convViewRight.remove();
-
-    // 8. Anchor Cryo-Lens overlay origin & --ag-row-i stagger injection
-    fireDocDown(modelTrigger, 520, 710);
-    const overlay = makeNode('div', {
-      className: 'agy-overlay',
-      rect: { left: 420, top: 440, right: 740, bottom: 700, width: 320, height: 260 },
-    });
-    for (let i = 0; i < 4; i++) {
-      overlay.appendChild(makeNode('div', { attrs: { role: 'menuitem' }, text: `Item ${i}` }));
-    }
-    body.appendChild(overlay);
-    sandbox.window.__agClaudeStyle.sync();
-    assert.equal(overlay.style.getPropertyValue('--ag-origin-x'), '100px');
-    assert.equal(overlay.style.getPropertyValue('--ag-origin-y'), '276px');
-    assert.equal(overlay.children[0].style.getPropertyValue('--ag-row-i'), '0');
-    assert.equal(overlay.children[3].style.getPropertyValue('--ag-row-i'), '3');
-
-    // 9. Hero B1: Returning from formal conversation -> .agy-home triggers tide swell
+    // 9. Returning from formal conversation -> .agy-home preserves Home ripple
     convView.remove();
     stageShell.appendChild(home);
     sandbox.window.__agClaudeStyle.sync();
@@ -3073,8 +2768,8 @@ test('Prism v1.0 regression guard: Thought Translator overlay (.ag-prism-thought
     card.appendChild(cancelBtn);
     sandbox.window.__agPrism.sync();
 
-    // Outer shell gets comet streaming marker, while inner nodes remain untouched; verify start/running optics
-    assert.equal(thinkPanel.getAttribute('data-ag-cs-thought-streaming'), '1', 'Outer panel shell should carry streaming comet attribute');
+    // Streamlined mode leaves native panel free of thought-streaming marker while driving 4-state aura
+    assert.equal(thinkPanel.hasAttribute('data-ag-cs-thought-streaming'), false);
     const stStart = sandbox.window.__agPrism.getState();
     assert.equal(stStart.convAuraPhase, 'start');
     assert.equal(stStart.convAuraOptics.frameMs, 22);
@@ -3088,8 +2783,7 @@ test('Prism v1.0 regression guard: Thought Translator overlay (.ag-prism-thought
     assert.equal(stRunning.convAuraOptics.speed, 1.75);
     assert.equal(stRunning.convAuraOptics.prism, 0.74);
     const rootObs = activeObservers.find((o) => o.target === html);
-    const streamObs = activeObservers.find((o) => o.target === convView);
-    assert.ok(rootObs && streamObs, 'Expected root and stream MutationObservers');
+    assert.ok(rootObs, 'Expected root MutationObserver');
 
     const syncCountBeforeThought = sandbox.window.__agPrism.getState().perf.syncCount;
 
@@ -3105,13 +2799,6 @@ test('Prism v1.0 regression guard: Thought Translator overlay (.ag-prism-thought
       rootObs.cb([
         { type: 'childList', target: thoughtBody, addedNodes: [newZhText], removedNodes: [] },
         { type: 'attributes', target: thoughtRawToggle, attributeName: 'class' },
-      ]);
-
-      // Fire streaming observer with both Thought overlay & hidden English child inside Thought-managed panel -> 0 chunks, 0 normalize!
-      streamObs.cb([
-        { type: 'childList', target: thoughtBody, addedNodes: [newZhText], removedNodes: [] },
-        { type: 'childList', target: hiddenEngP, addedNodes: [newEngSpan], removedNodes: [] },
-        { type: 'childList', target: thinkPanel, addedNodes: [newEngSpan], removedNodes: [] },
       ]);
     }
 
@@ -3132,24 +2819,17 @@ test('Prism v1.0 regression guard: Thought Translator overlay (.ag-prism-thought
       'Thought overlay container must experience 0 attribute/class mutations'
     );
 
-    // Also verify incremental button queue on non-Thought button insertion
+    // Non-Thought button insertion skips full-page scan & keeps native SVG icons untouched
     const fullRunsBefore = sandbox.window.__agPrism.getState().perf.iconFullRuns;
-    const incRunsBefore = sandbox.window.__agPrism.getState().perf.iconIncrementalRuns;
     const dynamicCopyBtn = makeNode('button', { attrs: { 'aria-label': 'Copy snippet' } });
     dynamicCopyBtn.appendChild(makeNode('svg', { attrs: { width: '15', height: '15' } }));
     convView.appendChild(dynamicCopyBtn);
     rootObs.cb([{ type: 'childList', target: convView, addedNodes: [dynamicCopyBtn], removedNodes: [] }]);
-    for (let w = 0; w < 16 && !dynamicCopyBtn.getAttribute('data-ag-cs-icon-injected'); w++) {
-      await new Promise((r) => setTimeout(r, 25));
-    }
-    assert.equal(dynamicCopyBtn.getAttribute('data-ag-cs-icon-injected'), 'copy-check');
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(dynamicCopyBtn.getAttribute('data-ag-cs-icon-injected'), null);
     assert.equal(sandbox.window.__agPrism.getState().perf.iconFullRuns, fullRunsBefore, 'Incremental button mutation must NOT run full-page button scan');
-    assert.ok(sandbox.window.__agPrism.getState().perf.iconIncrementalRuns > incRunsBefore, 'Expected incremental button hydration run');
 
-    // ── Check ②: Dual lightPreset ('crystal' / 'alabaster') & absorbed module switches sync root attrs + controllers ──
-    sandbox.window.__agPrismTelemetry = { sync: (c) => telemetrySyncCalls.push(c.telemetryModule), destroy() {} };
-    sandbox.window.__agPrismEffortSlider = { sync: (c) => sliderSyncCalls.push(c.effortSliderModule), destroy() {} };
-
+    // ── Check ②: Dual lightPreset ('crystal' / 'alabaster') switches sync root attrs cleanly; telemetry/slider omitted from settings ──
     const alabasterBtn = appPanel
       .querySelectorAll('#ag-cs-settings-sec button')
       .find((b) => b.getAttribute('data-ag-cs-key') === 'lightPreset' && b.getAttribute('data-ag-cs-val') === '"alabaster"');
@@ -3163,19 +2843,10 @@ test('Prism v1.0 regression guard: Thought Translator overlay (.ag-prism-thought
     crystalBtn.dispatch('click');
     assert.equal(html.getAttribute('data-ag-cs-light-preset'), 'crystal');
 
-    const teleOffBtn = appPanel
-      .querySelectorAll('#ag-cs-settings-sec button')
-      .find((b) => b.getAttribute('data-ag-cs-key') === 'telemetryModule' && b.getAttribute('data-ag-cs-val') === '"off"');
-    const sliderOnBtn = appPanel
-      .querySelectorAll('#ag-cs-settings-sec button')
-      .find((b) => b.getAttribute('data-ag-cs-key') === 'effortSliderModule' && b.getAttribute('data-ag-cs-val') === '"on"');
-    assert.ok(teleOffBtn && sliderOnBtn, 'Expected absorbed module buttons in settings');
-    teleOffBtn.dispatch('click');
-    sliderOnBtn.dispatch('click');
+    assert.equal(appPanel.querySelectorAll('#ag-cs-settings-sec button[data-ag-cs-key="telemetryModule"]').length, 0);
+    assert.equal(appPanel.querySelectorAll('#ag-cs-settings-sec button[data-ag-cs-key="effortSliderModule"]').length, 0);
     assert.equal(html.getAttribute('data-ag-cs-telemetry'), 'off');
-    assert.equal(html.getAttribute('data-ag-cs-effort-slider'), 'on');
-    assert.ok(telemetrySyncCalls.includes('off'), 'Expected __agPrismTelemetry.sync called with "off"');
-    assert.ok(sliderSyncCalls.includes('on'), 'Expected __agPrismEffortSlider.sync called with "on"');
+    assert.equal(html.getAttribute('data-ag-cs-effort-slider'), 'off');
 
     vm.runInNewContext(cdp.REMOVE_EXPRESSION, sandbox);
   } finally {
@@ -4072,9 +3743,10 @@ test('Antigravity v2.33.0+ dual-layer CDP opt-in guard: shortcut lossless patch/
   }
 });
 
-test('Channel 1 budget (< 684,500 B), periodicModelPicker default on, style.css peek rule & 0 top-level :has(', () => {
-  assert.equal(cdp.DEFAULT_CONFIG.periodicModelPicker, 'on');
-  assert.equal(cdp.shouldEnablePeriodicPicker(cdp.DEFAULT_CONFIG), true);
+test('Channel 1 budget (< 684,500 B), periodicModelPicker default off, style.css 0 top-level :has(', () => {
+  assert.equal(cdp.DEFAULT_CONFIG.periodicModelPicker, 'off');
+  assert.equal(cdp.shouldEnablePeriodicPicker(cdp.DEFAULT_CONFIG), false);
+  assert.equal(cdp.shouldEnablePeriodicPicker({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'on' }), true);
   assert.equal(cdp.shouldEnablePeriodicPicker({ periodicModelPicker: 'off' }), false);
   assert.equal(cdp.buildPeriodicPickerExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'off' }), '');
   assert.deepEqual(cdp.PERIODIC_PICKER_MODULE_FILES, [
@@ -4093,10 +3765,7 @@ test('Channel 1 budget (< 684,500 B), periodicModelPicker default on, style.css 
   assert.ok(ch1Bytes < 684500, `Channel 1 bundle must stay strictly < 684,500 B (got ${ch1Bytes} B)`);
 
   const css = fs.readFileSync(path.join(path.dirname(require.resolve('../cdp.js')), 'style.css'), 'utf8');
-  assert.ok(
-    /\.ag-cs-crab\[data-ag-mascot-peek="1"\][^{]*html\[data-ag-pp-open="1"\] \.ag-cs-crab[^{]*\{z-index:8 !important;pointer-events:none !important;user-select:none !important;/.test(css),
-    'style.css must include html[data-ag-pp-open="1"] .ag-cs-crab in the mascot peek pass-through rule'
-  );
+  assert.equal(css.includes('.ag-cs-crab'), false, 'Streamlined style.css omits mascot CSS rules');
   const topLevelHas = css
     .split('\n')
     .filter((line) => !/^\s*(?:&|@|\/\*)/.test(line) && /:has\(/.test(line));
@@ -4245,7 +3914,7 @@ test('PR #114: home toolbarPlacement="top" gets 46px mascot clearance and z-inde
     assert.equal(crabStage.getAttribute('data-ag-mascot-peek'), null, 'home top toolbar must NOT force mascot into peek mode');
 
     const cssSrc = fs.readFileSync(path.join(path.dirname(require.resolve('../cdp.js')), 'style.css'), 'utf8');
-    assert.ok(cssSrc.includes('[data-ag-cs-top-toolbar="1"]{margin-bottom:46px !important;position:relative !important;z-index:12 !important;}'), 'style.css must lower top toolbar z-index to 12 below mascot stage 22');
+    assert.equal(cssSrc.includes('[data-ag-cs-top-toolbar="1"]'), false, 'Streamlined style.css leaves top toolbar styling untouched');
 
     sandbox.window.__agClaudeStyle.refreshConfig({ ...qaTopCfg, mascot: 'off' });
     assert.equal(topToolbarWrap.hasAttribute('data-ag-cs-top-toolbar'), false, 'mascot=off must clear data-ag-cs-top-toolbar');

@@ -613,22 +613,10 @@ test('Battle 2 Settings Panel: displays off-enforced chip and off-blocked amber 
     );
     const langBtns = secEnforced.querySelectorAll('button[data-ag-cs-key="language"]');
     assert.equal(langBtns.length, 3, 'Must render exactly 3 language buttons (no yue or removed locales)');
-    assert.ok(
-      secEnforced.textContent.includes(i18nLocales.getUiStrings('en').hostLocStatusEnforced),
-      'Must show off-enforced status text'
-    );
-
-    mountWithStatus('off-blocked');
-    const secBlocked = env.doc.getElementById('ag-cs-settings-sec');
-    assert.ok(
-      secBlocked.textContent.includes(i18nLocales.getUiStrings('en').hostLocStatusBlocked),
-      'Must show off-blocked amber notice text'
-    );
-    assert.equal(
-      CJK_RE.test(stripAllowedProperNouns(secBlocked.textContent)),
-      false,
-      'EN settings panel (off-blocked) must have 0 CJK'
-    );
+    assert.equal(secEnforced.querySelector('[data-ag-cs-row="hostLocalization"]'), null, 'Streamlined settings removes hostLocalization row');
+    assert.ok(i18nLocales.getUiStrings('en').hostLocStatusEnforced.length > 0);
+    assert.ok(i18nLocales.getUiStrings('en').hostLocStatusBlocked.length > 0);
+    assert.equal(CJK_RE.test(i18nLocales.getUiStrings('en').hostLocStatusBlocked), false);
   } finally {
     globalThis.document = origDoc;
     globalThis.window = origWin;

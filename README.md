@@ -6,7 +6,7 @@
 
 **基于 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)（`v1.0.8-beta.4`）定制的 Google Antigravity 光学界面套件（源码克隆本地部署版）**
 
-四套深浅配色 · 会呼吸的 512K 上下文试管 · 推理等级滑块 · 悬停与棱镜流光边框 · 自定义动静态壁纸（Beta）· Chat 对话模式（Beta）
+四套深浅配色 · 极光氛围与棱镜流光边框 · 首页 Studio 看板 · 自定义正文/代码字体 · Omni 检视台与 `/btw` 工作台增强（保留宿主原生图标/侧栏/圆角/输入框）
 
 [**简体中文**](./README.md) · [**English**](./README.en.md) · [**源码仓库 (GitHub)**](https://github.com/LYChen328/antigravity-prism) · [**上游原版 (Obsidian Prism)**](https://github.com/RMvdesi/obsidian-prism) · [**更新日志 (CHANGELOG)**](./CHANGELOG.md) · [**问题反馈 (Issues)**](https://github.com/LYChen328/antigravity-prism/issues)
 
@@ -73,7 +73,7 @@ node tools/install-plugin.cjs --status
 - 自动为 Antigravity 启动入口维护 `--remote-debugging-port=0` 参数（Windows 桌面/开始菜单/任务栏快捷方式、macOS 无损启动器、Linux XDG `.desktop` 影子覆写）；
 - 在后台拉起常驻守护进程并立即向当前已打开的 Antigravity 窗口注入界面套件。
 
-安装完成后，在 Antigravity 中打开 **设置 (Settings) → 外观 (Appearance)**，展开 **「Obsidian Prism · 黑曜棱镜」** 区域即可自由切换配色、流光样式、桌宠、汉化与思考翻译等全部选项。
+安装完成后，在 Antigravity 中打开 **设置 (Settings) → 外观 (Appearance)**，展开 **「Antigravity Prism」** 区域即可按需切换主题配色、氛围光效、首页 Studio、边框流光、正文/代码字体与实用模块开关。
 
 > **状态核验提示**：运行 `node tools/install-plugin.cjs --status` 后，确认输出中包含 `installed: true` 与 `daemonAlive: true`。若显示 `bareAntigravityRunning: true`（说明当前 Antigravity 实例未携带调试端口启动），只需完全关闭 Antigravity，再通过已修补的桌面/开始菜单/应用菜单快捷方式重新打开一次即可激活。
 
@@ -112,12 +112,9 @@ npm run install:plugin
 node tools/install-plugin.cjs --status
 ```
 
-- **严禁仅执行 `npm run inject` 替代安装**：`npm run inject` 仅做单次临时前端注入，**不会**将插件部署至 `~/.gemini/config/plugins/obsidian-prism`，也**不会**启动常驻后台守护进程——这会导致思考翻译、本地遥测与动态壁纸等后台服务功能离线，且在窗口刷新、重启或更新后立即失效。
-- **核对 `--status` 自检项**：确认返回 JSON 中 `installed: true`、`daemonAlive: true`、`hasThoughtTranslator: true`、`hasWallpaperChannel: true`；若 `bareAntigravityRunning: true`（常见于客户端在线更新后裸启），请关闭 Antigravity 并通过已自动补齐 `--remote-debugging-port=0` 的快捷方式重开一次即可激活。
-- **思考过程翻译排查清单**：
-  1. **出厂默认关闭**：思考过程翻译默认关闭（`thoughtTranslate: "off"`，零注入），安装后需打开 **设置 (Settings) → 外观 (Appearance) → Obsidian Prism**，手动切换为 **机器翻译（免配置）** 或 **AI 模型流式转译**（按需可同时开启「会话标题自动翻译」）。
-  2. **开启后无反应**：点击思考翻译设置卡片顶部的 **「一键诊断」** 按钮，即可一键核验守护桥接在线态、当前模式/模型配置、系统代理与上游网络连通性；也可重新执行 `node tools/install-plugin.cjs --status` 确认 `daemonAlive: true`。
-  3. **更新或裸启后样式暂时回退**：若客户端刚完成在线自动更新且当次裸启无调试端口，接受守护进程弹出的温和重开恢复提示，或直接通过桌面/开始菜单快捷方式重启一次 Antigravity 即可恢复。
+- **严禁仅执行 `npm run inject` 替代安装**：`npm run inject` 仅做单次临时前端注入，**不会**将插件部署至 `~/.gemini/config/plugins/obsidian-prism`，也**不会**启动常驻后台守护进程——这会导致本地设置持久化、Omni 网关与守护服务离线，且在窗口刷新、重启或更新后立即失效。
+- **核对 `--status` 自检项**：确认返回 JSON 中 `installed: true`、`daemonAlive: true`；若 `bareAntigravityRunning: true`（常见于客户端在线更新后裸启），请关闭 Antigravity 并通过已自动补齐 `--remote-debugging-port=0` 的快捷方式重开一次即可激活。
+- **更新或裸启后样式暂时回退**：若客户端刚完成在线自动更新且当次裸启无调试端口，接受守护进程弹出的温和重开恢复提示，或直接通过桌面/开始菜单快捷方式重启一次 Antigravity 即可恢复。
 
 ### 5. 常见问题与 `Antigravity v2.33.0+` 兼容说明 (FAQ)
 
@@ -130,52 +127,55 @@ node tools/install-plugin.cjs --status
 
 ## 本分支定制内容与默认配置
 
-相比上游 `RMvdesi/obsidian-prism`（`v1.0.8-beta.4`），本分支在保留全部核心能力的基础上，针对日常 coding 偏好调整了开箱默认预设，并围绕首页/会话光学一致性、三语种瘦身与运行时渲染性能进行了定制调优：
+相比上游 `RMvdesi/obsidian-prism`（`v1.0.8-beta.4`），本分支围绕 **「克制无侵扰、保留 Antigravity 原生界面体验」** 做了深度精简，**不篡改任何宿主原生 UI 图标、侧边栏排版、界面圆角、输入框样式、原生上下文圆环与原生英文文案**，仅保留外观光效与实用工作台增强：
 
-### 1. 开箱即用默认预设调整（均可在设置面板随时切回）
+### 1. 精简边界与默认预设调整
+
+- **保留的增强特性**：四套主题配色与 5 档强调色（支持跟随模型）、首页与会话底部极光（`darkAura` / `darkAuraStyle` / `ambientIntensity`）、悬停/光标边框流光（`prismRim` / `prismRimStyle`）、首页 Studio 看板（保留彩色 `.home-greeting-mark` Antigravity 图标）与字符波纹、对话正文/代码自定义字体与连字（`chatFont` / `codeFont` / `codeLigatures`）、长代码块折叠与会话导轨大纲、Omni 检视台、行内 Diff 预览及会话区右键 `/btw` 快捷菜单。
+- **收敛与移除的侵入式改造**：
+  - **100% 保留原生外观与交互**：默认禁用并隐藏宿主汉化（`hostLocalization: "off"`）、侧栏重构/紧凑/折叠（`sidebarRestyle: false` / `sidebarNavFold: "off"`）、输入框重绘（`composerRestyle: false` / `placeholderStyle: "host"` / `smoothCaret: false`）、像素桌宠（`mascot: "off"`）、全局圆角覆写（`cornerStyle` 已从设置面板移除，完整保留宿主 `[data-main-content-body]` 原生 `0.75rem` 大圆角卡片与右/下 `0.5rem` 边距）以及推理滑块 / 3D 元素周期表（`effortSliderModule: "off"` / `periodicModelPicker: "off"`）；
+  - **适配新版本宿主原生上下文显示**：Antigravity 新版本已原生支持输入框上下文用量显示，本分支默认关闭插件测速/上下文圆环/缓存率及悬浮遥测面板（`telemetryModule: "off"`，零渲染占用）；
+  - **极简化设置面板**：展开标题简化为纯净 **`Antigravity Prism`**（移除版本号徽章与右侧摘要）；移除「场景预设」、「Beta 内容」页签、「自定义静态/动态壁纸（Beta）」、「思考转译」分组、「界面圆角风格」与「测速与缓存」设置项，设置页精简为 **外观 / 交互 / 实用模块 / 配置与关于 / 全部** 5 个子页签（核心可配按钮 `22` 项）。
 
 | 设置项 | 上游原版默认 | 本分支默认 | 说明 |
 | :--- | :--- | :--- | :--- |
-| 面板语言 / 宿主汉化 | `auto` / `auto` | **`zh-CN`** / **`off`** | 插件设置面板使用简体中文（UI 支持简中/繁中/英三语及 `auto`），**关闭宿主自动汉化**以保留 Antigravity 原版英文界面 |
-| 忽略系统减弱动效 (`ignoreReducedMotion`) | `false` | **`true`** | 系统开启 Reduced Motion 时仍保持插件光学动效与背景动画流畅运行 |
+| 面板语言 / 宿主汉化 | `auto` / `auto` | **`zh-CN`** / **`off`** | 插件设置面板使用简体中文（支持简中/繁中/英三语及 `auto`），**强制保留 Antigravity 原生英文界面** |
+| 忽略系统减弱动效 (`ignoreReducedMotion`) | `false` | **`true`** | 系统开启 Reduced Motion 时仍保持插件光学动效流畅运行 |
 | 帧率上限 (`targetFps`) | `180` | **`native`** | 跟随显示器原生刷新率 |
-| 底栏配额模式 (`telemetryQuotaMode`) | `compact` | **`both`** | 同时展示上下文/会话用量卡片与 5h/周模型池配额状态 |
-| 深色环境光浓度 (`darkAura`) | `balanced` | **`subtle`** | 默认采用柔和细腻的深色底部地平线氛围光（搭配默认 `prism` 极夜流纱，首页与会话统一响应） |
-| 全局圆角 (`cornerStyle`) | `balanced` | **`soft`** | 配合重新校准的圆角梯度呈现更柔和的卡片边缘 |
+| 遥测 / 上下文圆环 (`telemetryModule`) | `auto` | **`off`** | 彻底关闭插槽圆环、速度、缓存率及悬浮遥测面板，使用宿主原生上下文展示 |
+| 深色环境光浓度 (`darkAura`) | `balanced` | **`subtle`** | 柔和细腻的深色底部地平线氛围光（搭配默认 `prism` 极夜流纱，首页与会话统一响应） |
 | 代码连字 (`codeLigatures`) | `false` | **`true`** | 默认开启编程字体连字 |
 | 光标边框流光 (`prismRim` / `prismRimStyle`) | `prism`（无开关细分） | **`true`** / **`simple`** | 开启边框高光并默认采用轻量**悬停高光 (`simple`)**，可随时切回跟随光标彩色棱镜流光 (`prism`) |
-| 品牌图标 (`logoInk`) | `accent` | **`antigravity`** | 保留 Antigravity 原版品牌图标配色 |
-| 输入框提示语 (`placeholderStyle`) | `studio` | **`host`** | 保留宿主原生占位提示语 |
-| 像素桌宠 (`mascot`) | `crab` | **`off`** | 默认关闭桌面像素伙伴（可在设置中重新开启多物种桌宠） |
-| 侧栏紧凑排版 (`sidebarRestyle`) | `true` | **`false`** | 默认保留宿主原生侧栏排版 |
+| 品牌图标 (`logoInk`) | `accent` | **`antigravity`** | 保留首页与导航区 Antigravity 原生彩色图标 |
+| 输入框与提示语 (`composerRestyle` / `placeholderStyle`) | `true` / `studio` | **`false`** / **`host`** | 完全保留宿主原生输入框样式与占位提示语 |
+| 像素桌宠 (`mascot`) | `crab` | **`off`** | 关闭并隐藏桌面像素伙伴，保持输入区纯净 |
+| 侧栏排版 (`sidebarRestyle`) | `true` | **`false`** | 保留宿主原生侧边栏排版与图标 |
+| 推理滑块 / 思考转译 (`effortSliderModule` / `thoughtTranslate`) | `auto` / `off` | **`off`** / **`off`** | 默认零编译零注入，不干扰原生模型选择器和思维链展示 |
 
-> 注：其余核心视觉与字体默认项——如首页字符波纹（`homeRipple: true`）、深色氛围光风格（`darkAuraStyle: "prism"` 极夜流纱）以及自定义正文/代码字体（`chatFont: "default"` / `codeFont: "default"`）——均保持与上游默认一致。
+> 注：其余核心视觉与字体默认项——如首页字符波纹（`homeRipple: true`）、深色氛围光风格（`darkAuraStyle: "prism"` 极夜流纱）以及自定义正文/代码字体（`chatFont: "default"` / `codeFont: "default"`）——均保持开箱即用。
 
 ### 2. 交互、视觉、动画与性能优化
 
+- **正文原生大圆角插槽卡片与底部光效修复**：移除覆写 `.agy-sheet[data-sheet-inset]` 卡片外边距与圆角的强改规则，恢复 Antigravity 2.38+ 原生 `[data-main-content-body]` 的 `0.75rem`（`12px`）圆角卡片与 `0.5rem`（`8px`）右/下留白，并消除对话底部蒙版对底部氛围光效的异常截断；同时确保首页 `.home-greeting-mark` 保留原生彩色渲染。
 - **首页与会话环境光统一**：首页底部品牌辉光（`BrandHorizonGlow`）在深色主题下统一接入 `darkAura`（`subtle` / `balanced` / `vivid`）与 `darkAuraStyle`（`prism` 极夜流纱 / `neon` 幽邃光晕）调控（浅色主题保持原貌），同时注入 `halftone: 0.24` 网点纹理并支持聚焦唤醒。
 - **底部激发光效平滑淡出与衔接**：为开启会话（`start`，`1150ms`）与首页升空承接（`liftoffEbb`，`780ms`）时的底部激发光效补充后半程余弦平滑淡出曲线，使其自然过渡并收敛至运行中呼吸流光（`running`）或静止清屏休眠（`idle` `0fps`）；同时抑制升空过渡窗期内的延迟重复启动闪光。
-- **边框流光与细节精修**：新增 `prismRim`、`prismRimStyle` 与 `logoInk: "antigravity"` 选项；同步窗口标题栏叠加层色值（`syncTitleBarOverlay`）；移除输入框卡片静态 `focus-within` 默认蓝边；重新校准 `balanced` 与 `soft` 两档圆角梯级；过滤 L3 级联菜单弹窗镜像、修复 Orchestrator L2 模型切换悬停闪烁，并将对话回底按钮 `.agy-scroll-bottom` 提升至 `z-index: 24`；复用 Gemini 模型行原生图标与统一 SideQuestion 高亮质感。
-- **界面三语种精简收敛（[ADR-007](./docs/adr/ADR-007-three-locale-ui-scope.md)）**：将全栈界面本地化收口至 **简体中文 (`zh-CN`) / 繁體中文 (`zh-TW`) / English (`en`)**（配置仍兼容 `auto` 及历史 `ja`/`ko`/`es`/`fr`/`de`/`tr` → `en`、`yue` → `zh-CN` 平滑迁移），移除了未使用的 6 语种界面词典及独立 `tr` 宿主/Swarm 字典。
+- **边框流光与细节精修**：保留 `prismRim`、`prismRimStyle` 调节，同步窗口标题栏叠加层色值（`syncTitleBarOverlay`），将对话回底按钮 `.agy-scroll-bottom` 提升至 `z-index: 24` 避免遮挡底部浮层。
+- **界面三语种精简收敛（[ADR-007](./docs/adr/ADR-007-three-locale-ui-scope.md)）**：将设置界面本地化收口至 **简体中文 (`zh-CN`) / 繁體中文 (`zh-TW`) / English (`en`)**（配置仍兼容 `auto` 及历史 `ja`/`ko`/`es`/`fr`/`de`/`tr` → `en`、`yue` → `zh-CN` 平滑迁移），显著瘦身 Channel 1 首包体积（`~357 KB`）。
 - **Canvas 与 DOM 热路径性能优化**：
   - `prism-rim-canvas.js`：缓存卡片外围径向渐变与指针反射精灵图，并在非相关元素滚动时提前短路测量，降低高频鼠标/滚动重绘开销；
   - `host-workbench-enhancer.js`：增量同步时跳过已封存的历史回答 `<pre>` 扫描，并缓存无滚动条节点以避免重复查找；
-  - `smooth-caret.js`：通过 `firstChild` 叶节点文本快速短路判空，替代全树 `textContent` 遍历与 `querySelectorAll('p, div')` 查询；
-  - `ui-runtime.js`：缓存 `activeElement` 输入框命中判定，并将隐藏态唤醒区分为结构性与非结构性变更，避免无谓的全量图标重扫。
+  - `ui-runtime.js`：将隐藏态唤醒区分为结构性与非结构性变更，并将非启用态的样式/图标/输入框观测全部剪枝，保持极低常驻 CPU 占用。
 
 ---
 
-## 亮点功能（继承自 Obsidian Prism `v1.0.8-beta.4`）
+## 核心能力（精简保留自 Obsidian Prism `v1.0.8-beta.4`）
 
-- **四套配色，一键换装**：深空黑曜、暖炭玄岩两套深色，白昼冷晶、暖白画册两套浅色，可跟随系统亮暗自动切换。
-- **看得见的上下文**：输入框旁的小试管实时显示 512K 上下文用量，点开就能看到用量拆分和配额剩余预测。
-- **推理等级，一拨就换**：模型菜单里内置星空滑块；选中 Orchestrator 时，滑块会变成一条会折射光线的切工水晶，并支持 3D 元素周期表模型选择器。
-- **读得懂的思考过程与标题**：模型的思考内容支持实时转译成中文（沉浸 / 双语对照）与一键诊断，支持手动 HTTP/SOCKS5 代理、可选工具摘要与会话标题自动翻译。
-- **自定义动静态背景壁纸（Beta）**：位于设置「Beta 内容」分类，默认关闭零占用，支持纯本机只读加载自定义图片与 MP4/WebM 动态视频背景（实验性功能，交互与表现可能随版本持续调整）。
-- **桌面上的像素伙伴（本分支默认关闭，可在设置开启）**：支持 Clawd、小紫猫、三只迷你蟹、GPT 白龙与 DeepSeek 蓝鲸等像素伙伴，可在输入框上方拖拽叠叠乐，还藏着彩虹彩蛋。
-- **更顺手的工作台**：内置浏览器和大文件检视台、行内 Diff 预览、右键快捷菜单、长代码块折叠、会话大纲快速跳转。
-- **Chat 对话模式（Beta）**：在写代码之外，多了一个专门聊天、整理资料的空间，和工程设置互不干扰。
-- **轻、快、守规矩**：动画空闲时自动降到 0fps；本地服务只监听本机；设置改动 10 毫秒内生效，随时一键卸载还原。
+- **四套配色与 5 档强调色**：深空黑曜、暖炭玄岩两套深色，白昼冷晶、暖白画册两套浅色，可跟随系统或宿主主题切换（支持 `host` 原生主题直通），并支持跟随模型/钴蓝/鸢尾紫/琥珀金/极简单色强调色。
+- **氛围极光与悬停/棱镜流光边框**：首页（`BrandHorizonGlow`）与对话底部统一由 300Hz 分频 WebGL2 着色器渲染，支持极夜琉纱 / 幽邃光晕与 3 档光效浓度、0%–100% 精细调光，以及卡片与输入区的轻量悬停高光 / 棱镜流光边框。
+- **首页 Studio 看板与字符波纹**：新建会话首页提供 Studio / Classic / 原生 布局切换与字符波纹背景矩阵，完整保留 Antigravity 原生彩色问候图标。
+- **正文与代码字体自由定制**：独立选择常用正文无衬线/衬线字体与编程等宽字体预设（或自由输入本机任意已安装字体名并实时预览），默认开启代码连字。
+- **更顺手的工作台与右键增强**：保留 Omni 侧栏内置浏览器与大文件流式检视台、长代码块折叠与吸顶、会话导轨大纲快速跳转、扩展面板主题同步，以及会话区右键 `/btw` 快捷侧边提问。
+- **轻、快、守规矩**：动画空闲时自动降到 `0fps`；本地服务仅监听 `127.0.0.1`；设置改动 `< 10ms` 热同步生效；不破坏宿主原生图标、侧栏排版、圆角与输入框上下文展示，随时可一键卸载还原。
 
 ---
 
@@ -194,52 +194,38 @@ node tools/install-plugin.cjs --status
 | **白昼冷晶** | `lightPreset: "crystal"` | `#E8EEF6` | `#F4F7FB` | 冷调浅灰蓝侧栏与高明度工作区 |
 | **暖白画册** | `lightPreset: "alabaster"` | `#EBE6DC` | `#F6F4EE` | 暖白纸色背景，柔和对比度浅色配色 |
 
-### 2. 光学细节：上下文试管 · 推理滑块 · 切工水晶
+### 2. 上游视觉基线参考：光学细节与可选模块（本分支已精简关闭）
 
-点击底部试管可展开用量浮窗，查看上下文切片、5 小时配额与模型池余量；模型菜单里的推理等级滑块随档位点亮星辰，Orchestrator 则显示为切工水晶条。
-
-<p align="center">
-  <img src="assets/screenshots/optics.webp" width="100%" alt="512K 上下文试管、推理等级滑块与 Orchestrator 切工水晶" />
-</p>
-
-### 3. 像素伙伴
-
-输入框上方的像素伙伴可以拖拽、叠成高塔；满足特定条件时，小紫猫会披上彩虹极光（本分支默认关闭以保持界面极简，可在 **设置 → 外观** 中重新开启）。
+> 以下三组截图源自上游原版 `Obsidian Prism v1.0.8-beta.4` 视觉参考；为保持 Antigravity 原生界面纯净与避免和宿主新版原生上下文圆环/侧栏冲突，本分支已**默认关闭并隐藏**插件内置上下文试管与推理滑块、像素伙伴及 Chat 模式入口。
 
 <p align="center">
-  <img src="assets/screenshots/companions.webp" width="100%" alt="像素伙伴叠叠乐与彩虹彩蛋" />
+  <img src="assets/screenshots/optics.webp" width="100%" alt="上游原版上下文试管、推理等级滑块与切工水晶参考" />
 </p>
-
-### 4. Chat 对话模式（Beta）
-
-默认关闭，可在 **设置 → 外观 → Beta 内容** 中开启。开启后侧栏顶部可在 Code 与 Chat 之间切换，用文件夹整理日常对话，权限按项目隔离，不改动全局工程设置。
 
 <p align="center">
-  <img src="assets/screenshots/chat-mode.webp" width="100%" alt="Chat 对话模式（Beta）" />
+  <img src="assets/screenshots/companions.webp" width="100%" alt="上游原版像素伙伴参考（本分支已隐藏入口）" />
 </p>
 
-### 5. 更多能力
+<p align="center">
+  <img src="assets/screenshots/chat-mode.webp" width="100%" alt="上游原版 Chat 对话模式参考（本分支已隐藏 Beta 页签）" />
+</p>
 
-- **外观设置中心**：集成在 **设置 → 外观**，双栏光学布局、**3 种界面语言**（简体中文 / 繁體中文 / English，支持 `auto` 与旧配置平滑回退）、**41 项**核心面板 Schema 字段与 `beta.4` 字体/性能/配额扩展控件（底层配置契约 `src/config/schema.cjs` 共 **56 项**键，含性能模式 `performanceMode`、忽略减弱动效 `ignoreReducedMotion`、底栏配额显示 `telemetryQuotaMode`、边框流光 `prismRim`/`prismRimStyle`、侧栏导航折叠 `sidebarNavFold`、滚底动效 `scrollBottomMotion` 与「正式版 / Beta 尝鲜版」双更新通道）、三档场景预设（完整光效 / 专注编码 / 静默省电）与脱敏配置备份恢复。
-- **思考转译与标题翻译**：按需加载模块，关闭态默认零注入并支持热插拔；内置免配置机器翻译与本地/兼容模型流式转译，支持 OS 系统代理自动检测与手动 HTTP/SOCKS5 代理、可选工具摘要与会话标题自动翻译、卡片顶部「一键诊断」及源码路径/行号跳转。
-- **自定义静态 / 动态视频壁纸（Beta）**：实验性按需加载模块，默认关闭零占用；纯本机只读加载图片（JPG/PNG/WebP/GIF/AVIF）与动态视频（MP4/WebM），支持透明度/模糊/护眼遮罩调节、Browser Hole 自动避让及失焦/隐藏自动 `0fps` 暂停。
-- **Omni 检视台与行内 Diff 预览**：裸链接、本地路径一键在侧栏打开，文件变更支持行内 Diff 预览；超大视频、音频、PDF、表格、字体流式预览，右键菜单复制路径、定位文件、插入引用。
-- **Smoked Obsidian 切面与工作台增强**：统一烟熏黑曜消息气泡、变更条、Artifact 卡片与石墨键帽；代码块顶栏吸顶、长代码块手动折叠、左侧会话导轨独立大纲入口与悬停大纲、`Alt+↑` / `Alt+↓` 上下轮跳转，以及会话区右键 `/btw` 侧边提问与 `/compact`、`/plan`、`/learn`、`/grill-me` 原生斜杠快捷指令。
+### 3. 更多能力
+
+- **精简设置中心**：集成在 **设置 → 外观**，顶部简洁展示 **「Antigravity Prism」** 标题，内置 **外观 / 交互 / 实用模块 / 配置与关于 / 全部** 5 个子页签、**3 种界面语言**（简体中文 / 繁體中文 / English，支持 `auto` 与旧配置平滑回退）、**22 项**核心设置控件（底层配置契约 `src/config/schema.cjs` 保持 **56 项**完整向后兼容）与脱敏 JSON 配置备份恢复；已移除「场景预设」、「Beta 内容」、「界面圆角风格」、「自定义壁纸」与「测速/缓存」冗余条目。
+- **Omni 检视台与工作台增强**：裸链接、本地路径一键在侧栏打开，支持大视频/音频/PDF/表格/字体流式预览，右键菜单复制路径、定位文件、插入 `@引用`；保留代码块顶栏吸顶、长代码块手动折叠、左侧会话导轨大纲与 `Alt+↑` / `Alt+↓` 上下轮跳转，以及会话区右键 `/btw` 侧边提问与 `/compact`、`/plan`、`/learn`、`/grill-me` 原生斜杠快捷指令。
 
 <details>
-<summary><strong>技术细节：性能、安全边界、遥测与配置（点击展开）</strong></summary>
+<summary><strong>技术细节：性能、安全边界与配置架构（点击展开）</strong></summary>
 
-本分支基于 **Obsidian Prism (`v1.0.8-beta.4`)** 架构，在不改动宿主业务逻辑、不触碰外部插件锁文件的前提下，通过模块化按需加载插件架构为 Antigravity 桌面端提供 Smoked Obsidian 视觉界面、工作台交互与行内 Diff 增强、侧边栏内置浏览器与多格式流式检视台、模型配额遥测、思考过程转译及实验性动静态壁纸（Beta）：
+本分支基于 **Obsidian Prism (`v1.0.8-beta.4`)** 架构，在不改动宿主业务逻辑、不改变宿主原生 UI 图标/侧栏/圆角/输入框样式的前提下，通过模块化按需加载插件架构提供主题配色、WebGL2 极光氛围、边框流光、工作台增强与 Omni 流式检视台（`telemetryModule`、`effortSliderModule`、`thoughtTranslate`、`sidebarRestyle`、`composerRestyle`、`mascot`、`hostLocalization` 与壁纸通道均处于关闭态或从设置 UI 中隐藏，关闭态零编译、零注入）：
 
-- **四套深浅配色与细节微调**：内置深色（`obsidian` 深空黑曜、`warm` 暖炭玄岩）与浅色（`crystal` 白昼冷晶、`alabaster` 暖白画册）共四套主题，支持跟随系统/宿主亮暗切换；统一 Smoked Obsidian 烟熏黑曜切面（用户消息气泡、文件变更条、Artifact 卡片、石墨键帽与单层行内文件芯片）；提供 5 档工业强调色（跟随模型 / 钴蓝 `cobalt` / 鸢尾紫 `iris` / 琥珀金 `amber` / 纯银钛单色 `mono`）、3 档全局圆角、正文/代码自定义字体与连字开关、统一首页与会话的环境光浓度（`darkAura`）/风格（`darkAuraStyle`）调节及悬停/棱镜双模边框流光。
-- **300Hz 高刷分频、五级水墨流式淡入与平滑收敛余晖**：移除常驻大面积 `backdrop-filter` 模糊开销，休眠时 Canvas VRAM 主动回收至 `0x0`；对话流式吐字采用基于 `CSS.highlights` 的**五级水墨流式淡入**（零 DOM 节点包裹、零强制同步回流），在超长会话（`34k+` DOM 节点）与高刷屏下保持流畅零卡顿；本分支优化了光标边框缓存、历史代码块增量跳过与叶节点判空热路径，对话底部极光在启动/运行态点亮并经平滑余弦淡出尾迹收敛至呼吸流光或 `0fps` 休眠，支持「待用户决策 / 异常中止 / 长任务后台完成」三态无弹窗边缘余晖提示，静态定格后维持 `0fps` 零重绘。
-- **工作台与扩展面板集成**：通过宿主原生 `preload` 协议向 `plugin://*` 扩展面板（Swarm、Pulse 等）按需同步 24 项主题色彩变量，消除跨源 `iframe` 浅色闪白；Markdown 与 Artifacts 代码块顶栏支持 Sticky 吸顶，已完成且 `>= 48` 行的长代码块提供手动折叠/展开（不做自动截断，收起时自动补偿滚动位置）；左侧原生会话导轨支持长会话章节刻度、悬停提问大纲与关键词过滤、一键折叠历史步骤及非编辑焦点下 `Alt+↑` / `Alt+↓` 上下轮跳转；统一底部终端与后台任务卡片的控制台凹槽（Console Well）样式。
-- **Omni 宿主原生内置浏览器联动、右键菜单与流式检视台**：支持开关控制（`omniModule: "on" | "off"`）与链接打开位置配置（`linkTarget: "builtin" | "external"`）。全面贯彻**官方优先礼让**：对宿主原生 `<a href="http...">` 链接、页内搜索、外链确认弹窗及原生 `<= 200MB` 音视频/CSV/PDF/HTML 预览 100% 礼让官方能力；仅通过 `CSS.highlights`（Custom Highlight API）零 DOM 篡改激活纯文本裸 URL、`localhost` 端口与本地路径（左键链接可直达右侧多标签内置 Browser Tab），并在宿主右侧栏报体积超限（`> 20MB` / `> 200MB`）或无预览时原位接管为流式检视台（切回正常文件自动卸载）。日常阅读保持**零悬停浮窗干扰**，仅在右键点击裸链接、文件药丸、Artifact 卡片或 Mermaid 图表时弹出操作菜单（复制绝对/相对路径、在文件夹中定位选中、作为 `@引用` 填入输入框、内外部浏览器打开、图表缩放）。流式检视台基于仅监听 `127.0.0.1` 的 HTTP `206 Range` 流式网关，支持大体积视频逐帧检视、音频毫秒级波形打点、SVG/透明图棋盘格缩放画布（含 PNG 导出）、本地 HTML 响应式视口沙盒、PDF、`CSV/TSV/JSONL` 冻结表头检索与 `TTF/OTF/WOFF2` 字体样张预览。
-- **纵深安全边界与本地隔离**：CDP 特权绑定（`__agPrism*`）强制校验顶层主 Frame 上下文，拒绝任何子 `<iframe>` 越权调用；本地流式网关与后台守护服务实施 Fail-Closed `Host` 与跨站请求校验、UNC / NT 设备路径拦截、`realpath` 敏感凭据与 Google/Antigravity 核心凭据目录保护，下载更新实施预写内存 SHA-256 校验；行内 Diff RPC 强制校验 Git 仓边界、`.git` gitfile/UNC Fail-Closed、`--literal-pathspecs`、`--no-optional-locks` 与安全 `[filter]` 降级；本地 HTML 预览采用 `HMAC-SHA256` 单目录作用域只读子令牌与受限 `sandbox` 隔离，思考转译防跨源 `apiKey` 复用、禁用重定向并阻断云元数据与高危内网端口。
-- **双窗口配额遥测与 512K 上下文指示**：遥测引擎对齐上游 [`ATtacK030130/antigrative-dashboard`](https://github.com/ATtacK030130/antigrative-dashboard) `v0.9.1`，支持全模型池 **5 小时 + 周度（Weekly）双窗口配额监控与线性耗尽预测**、**主会话与 Swarm/子代理 Token 消耗拆分**、**Cache 命中率**统计，以及基于 CDP 进程族谱的多实例归属识别；Studio 首页看板提供概览、趋势与模型配额三视图及按工作区筛选；遥测目录独立隔离，检测到外部独立插件时自动礼貌避让（Auto-Yield）。
-- **双模思考转译工作台**：独立按需加载模块（关闭态默认零注入），同时支持免配置**机器翻译**与 **OpenAI 兼容接口流式转译**，支持零依赖异步 OS 系统代理自动检测（Windows/macOS），放行本地免密端点（`localhost` / 局域网 Ollama、LM Studio、vLLM 等无需填写 API Key）；基于 `file://` 协议白名单还原思考内容中的源码路径与 `#L` 行号点击跳转；内置服务端并发限流（上限 `3`）与视口优先调度队列、单块失败重试与强制重译，支持「沉浸纯译文 / 双语上下对照」切换及双端缓存清理；API Key 与提示词以 `0600` 权限仅保存在本机配置目录。
-- **Chat 对话模式 (Beta · 默认关闭)**：默认保持关闭，可在 **设置 → 外观 → Beta 内容** 中随时开启或关闭（`sidebarStudio: "on" | "off"`）。开启后可在侧栏顶部切换工程模式与专注日常交流、文档整理的 Chat 空间，提供独立文件夹/项目组织、多轮阅读视图与 Artifacts 侧边栏预览，并实行项目级权限隔离，避免改动全局工程设置。
-- **按需模块化微内核、零-`eval` LZSS 与毫秒级热刷新**：前端拆解为 `ui-runtime.js` 微内核与 6 个高内聚控制器模块，结合零-`eval` 同步 UTF-16 LZSS 压缩与三语种收口策略严格控制 Channel 1 主包体积（`< 390 KB`；Omni 检视台、Chat 侧栏、宿主汉化、思考转译、行内 Diff 与动静态壁纸 Beta 等均按独立模块按需加载），配合统一磁盘缓存（`.bundle-cache.json`）显著加速冷启动；设置中心覆盖 **41 项**核心面板 Schema 字段与 `beta.4` 扩展控件（底层 `src/config/schema.cjs` 共 **56 项**配置键），内置三档场景预设、分类子标签页与自动剥离私钥凭据的脱敏 JSON 导入/导出备份，配置变更通过单飞增量广播在 `< 10 ms` 内热刷新生效。
+- **四套深浅配色与原生圆角兼容**：内置深色（`obsidian` 深空黑曜、`warm` 暖炭玄岩）与浅色（`crystal` 白昼冷晶、`alabaster` 暖白画册）共四套主题，支持 `host` 原生主题直通，plus 5 档工业强调色、正文/代码自定义字体与连字开关、统一首页与会话的环境光调节与悬停/棱镜双模边框流光；移除对 `.agy-sheet[data-sheet-inset]` 圆角与外边距的强制覆写，完整保留 Antigravity 原生圆角正文区轮廓。
+- **300Hz 高刷分频与 OffscreenCanvas 渲染**：移除常驻大面积 `backdrop-filter` 模糊开销，休眠时 Canvas VRAM 主动回收至 `0x0`；对话与首页极光通过 `OffscreenCanvas` Worker（`src/runtime/ripple-worker.js`，支持无缝降级主线程）按 `native`/`180`/`120`/`60` Hz 与三档性能模式调度，激发态经平滑余弦淡出尾迹收敛至呼吸流光或 `0fps` 休眠，静态定格后维持零重绘。
+- **工作台与扩展面板集成**：通过宿主原生 `preload` 协议向 `plugin://*` 扩展面板（Swarm、Pulse 等）按需同步主题色彩变量；Markdown 与 Artifacts 代码块顶栏支持 Sticky 吸顶与长块手动折叠（收起时自动补偿滚动位置）；左侧原生会话导轨支持悬停大纲与 `Alt+↑` / `Alt+↓` 上下轮跳转。
+- **Omni 宿主原生内置浏览器联动与流式检视台**：支持开关控制（`omniModule: "on" | "off"`）与链接打开位置配置（`linkTarget: "builtin" | "external"`）。全面贯彻**官方优先礼让**：对宿主原生 `<a href="http...">` 链接、页内搜索、外链确认弹窗及原生 `<= 200MB` 音视频/CSV/PDF/HTML 预览 100% 礼让官方能力；仅通过 `CSS.highlights` 零 DOM 篡改激活纯文本裸 URL、`localhost` 端口与本地路径，并在超限（`> 20MB` / `> 200MB`）或无预览时原位接管为基于 `127.0.0.1` HTTP `206 Range` 网关的流式检视台。
+- **纵深安全边界与本地隔离**：CDP 特权绑定（`__agPrism*`）强制校验顶层主 Frame 上下文；本地流式网关与后台守护服务实施 Fail-Closed `Host` 与跨站请求校验、UNC / NT 设备路径拦截、`realpath` 敏感凭据与 Google/Antigravity 核心凭据目录保护，所有本地 HTTP 服务严格绑定 `127.0.0.1`。
+- **按需模块化微内核、零-`eval` LZSS 与毫秒级热刷新**：前端拆解为 `ui-runtime.js` 微内核与高内聚控制器模块，结合零-`eval` 同步 UTF-16 LZSS 压缩与三语种收口策略严格控制 Channel 1 主包体积（`~357 KB < 390 KB`），配合统一磁盘缓存（`.bundle-cache.json`）显著加速冷启动；设置变更通过单飞增量广播在 `< 10 ms` 内热刷新生效，支持自动剥离私钥凭据的脱敏 JSON 导入/导出备份。
 
 </details>
 
@@ -278,7 +264,7 @@ antigravity-prism/
 ├── smooth-caret.js / dual-mascot-rig.js# 读写分离编辑器光标跟随与桌面像素多宠模块
 ├── usage-core.js / vial-core.js        # 用量统计/双窗口配额预测纯函数与 512K 浅水波胶囊
 ├── pulse-vial-bridge.js                # 上下文切片拆分与 5h/周配额浮窗桥接器
-├── settings-panel.js                   # 外观设置中心（41 项核心 Schema、场景预设、脱敏 JSON 备份）
+├── settings-panel.js                   # 精简设置中心（Antigravity Prism 标题、5 个子页签、22 项核心控件、脱敏 JSON 备份）
 ├── src/runtime/                        # beta.4 外观设置扩展、3 语种词条扩展与 OffscreenCanvas Worker
 ├── home-studio-panel.js                # 控制器 1：Studio 新建会话看板（概览/趋势/配额三视图）
 ├── home-ripple-host.js                 # 控制器 2：首页字符波纹矩阵与统一深色环境光宿主控制器

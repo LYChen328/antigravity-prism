@@ -445,93 +445,18 @@ test('Task 2, 3, 4 & Invariants: Q&A selected contrast (.bg-secondary.border-bor
   const channel1Bytes = Buffer.byteLength(channel1, 'utf8');
   assert.ok(channel1Bytes < 685000, `Channel 1 bundle (${channel1Bytes} B) must stay strictly < 685,000 B`);
 
-  // ── Task 1 CSS stacking & clearance contracts ────────────────────────
-  assert.ok(
-    /html\[data-ag-cs-takeover-open="1"\]\s+\.ag-cs-crab\{z-index:[1-8]\s*!important;/.test(css) &&
-      css.includes('pointer-events:none !important;'),
-    'Active takeover must drop mascot stage z-index <= 8 (< interaction-takeover-card z-index 12) and neutralize pointer-events'
-  );
-  assert.equal(
-    css.includes('[data-ag-cs-takeover="1"]){padding-bottom:14px !important;}'),
-    false,
-    'Takeover rule must not set conflicting padding-bottom:14px overridden by padding:0'
-  );
-  assert.equal(
-    css.includes('& [data-ag-cs-takeover="1"] [data-testid="interaction-takeover-card"]{margin-bottom:6px !important;}'),
-    false,
-    'Takeover rule must not rely on collapsible child margin-bottom:6px inside non-flex block wrappers'
-  );
-  assert.ok(
-    css.includes('& [data-ag-cs-takeover="1"]{margin-bottom:52px !important;position:relative !important;z-index:12 !important;&:not([data-testid="interaction-takeover-card"]):not([data-testid="side-question-panel"]){padding-bottom:6px !important;}}'),
-    'Takeover rule must guarantee 52px net bottom clearance without margin collapsing in both wrapper and direct modes'
-  );
+  // ── Task 1-3: Streamlined style.css leaves native takeover, Q&A options & spinner untouched ──
+  assert.equal(css.includes('[data-testid="ask-question-option"]'), false, 'Streamlined style.css leaves native Q&A options untouched');
+  assert.equal(css.includes('[data-testid="status-loading-spinner"]'), false, 'Streamlined style.css leaves native spinner untouched');
+  assert.equal(css.includes('.ag-cs-crab'), false, 'Streamlined style.css omits mascot clearance rules');
   assert.ok(
     cdp.REMOVE_EXPRESSION.includes("'data-ag-cs-takeover-open'"),
     'cdp.js REMOVE_EXPRESSION must strip data-ag-cs-takeover-open as fallback even if destroy() is skipped'
   );
-
-  // ── Task 2: Q&A option selected state contrast (dark + light + write-in) ──
-  const qaLines = css.split('\n').filter((l) => l.includes('[data-testid="ask-question-option"]'));
-  assert.equal(qaLines.length, 2, 'style.css must have exactly 2 ask-question-option rules (dark base + light override)');
-  const [darkQa, lightQa] = qaLines;
-  assert.equal(css.includes('.agy-takeover-card [data-testid="ask-question-option"]'), false, 'Must preserve .agy-takeover-card liner contract');
-  assert.ok(darkQa.includes('label[for$="-__write_in__"]'), 'Dark Q&A rule must style write-in label selection as well');
-  assert.ok(lightQa.includes('label[for$="-__write_in__"]'), 'Light Q&A rule must override write-in label tokens as well');
-  assert.ok(
-    darkQa.includes('&:is(.bg-secondary.border-border,[aria-selected="true"],[aria-checked="true"],[data-selected="true"],[data-pressed])'),
-    'Selected Q&A selector must match Antigravity v2.34 .bg-secondary.border-border along with ARIA/data attributes'
-  );
-  assert.ok(darkQa.includes('width:2.5px'), 'Selected Q&A option must render a prominent 2.5px glowing left indicator bar');
-  assert.ok(darkQa.includes('[data-testid$="-shortcut-badge"]'), 'Q&A rule must highlight shortcut badge on selected options');
-  assert.ok(darkQa.includes('[data-testid$="-option-text"]'), 'Q&A rule must brighten selected option text vs dimmed unselected text');
   assert.equal(
     /(sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/.test(css),
     false,
-    'style.css must never trip CI secret hygiene regex (e.g. ask-question-option-text matching sk- + 20 chars)'
-  );
-  assert.ok(
-    darkQa.includes('&:hover:where(:not(.cursor-not-allowed))'),
-    'Q&A hover rule must exclude disabled .cursor-not-allowed options without raising specificity above ARIA selected states'
-  );
-  assert.ok(
-    css.includes('& [data-testid="ask-question-writein"]{background-color:transparent !important;border:0 !important;box-shadow:none !important;color:var(--foreground) !important;outline:none !important;}'),
-    'ask-question-writein textarea must remain transparent and borderless inside the selected write-in option capsule'
-  );
-  assert.ok(
-    darkQa.includes('var(--primary,#669DF6)') && lightQa.includes('var(--primary,#2563EB)'),
-    'Q&A selected tokens must adapt to accent / --primary in dark & light themes'
-  );
-
-  // ── Task 3: Subagent-only running spinner dash (primary stays 4x4 dot) ──
-  const baseSpinnerLine = css.split('\n').find((l) => l.startsWith('html[data-ag-cs-style] [data-testid="status-loading-spinner"]{')) || '';
-  assert.ok(
-    baseSpinnerLine.includes('width:4px !important;height:4px !important;min-width:4px !important;min-height:4px !important;margin:0 !important;border-radius:999px !important;'),
-    'Primary status-loading-spinner must keep its 4px x 4px glowing center dot untouched'
-  );
-  const subSpinnerLine =
-    css.split('\n').find((l) => l.includes('[data-testid="subagent-node"]') && l.includes('[data-agent-state-dot]:first-child')) || '';
-  assert.ok(subSpinnerLine, 'Must define dedicated subagent-only spinner core dash rule');
-  assert.ok(
-    subSpinnerLine.includes('[data-testid="subagent-node"]') &&
-      subSpinnerLine.includes('[data-testid="running-row"]') &&
-      subSpinnerLine.includes('[data-testid="background-task-row"]') &&
-      subSpinnerLine.includes('[data-ag-sub-running="1"]'),
-    'Subagent spinner dash rule must match subagent-node, running-row, background-task-row, and data-ag-sub-running="1"'
-  );
-  assert.ok(
-    subSpinnerLine.includes('width:7px !important;height:2px !important;min-width:7px !important;min-height:2px !important;border-radius:999px !important;'),
-    'Subagent spinner core must be a crisp centered 7px x 2px pill dash'
-  );
-  assert.equal(
-    subSpinnerLine.includes('conversation-row-sidebar') || subSpinnerLine.includes('data-ag-cs-row-running'),
-    false,
-    'Subagent spinner dash rule must NEVER target primary conversation-row-sidebar rows'
-  );
-  const subRowPillResetLine =
-    css.split('\n').find((l) => l.includes('[data-testid="subagent-node"]') && l.includes('.rounded-full')) || '';
-  assert.ok(
-    subRowPillResetLine.includes('.rounded-full:not([data-agent-state-dot]):not([data-testid="status-loading-spinner"])'),
-    'Overview/subagent .rounded-full badge reset must exclude [data-agent-state-dot] and [data-testid="status-loading-spinner"] so the white dash stays visible'
+    'style.css must never trip CI secret hygiene regex'
   );
 
   // ── Task 4: Home Studio orbital dead CSS cleanup ─────────────────────
@@ -542,7 +467,6 @@ test('Task 2, 3, 4 & Invariants: Q&A selected contrast (.bg-secondary.border-bor
     css.includes('html[data-ag-cs-style][data-ag-cs-accent="mono"] :is(.ag-cs-settings-brand-svg,.ag-cs-settings-brand-mark svg){filter:grayscale(1);}'),
     'Mono accent grayscale rule for .ag-cs-settings-brand-svg and .ag-cs-settings-brand-mark svg must be preserved'
   );
-  assert.ok(css.includes('.ag-cs-glyph-orbit') && css.includes('ag-cs-orbit-spin'), 'Active glyph/spinner orbit styles must remain intact');
 
   // ── Verify flattenMainStyleSheet expands both Task 2 and Task 3 rules cleanly ──
   const fnMatch = ui.match(/function flattenMainStyleSheet\(\)[\s\S]*?\n  \}/);

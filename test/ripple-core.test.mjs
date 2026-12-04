@@ -1033,34 +1033,25 @@ test('style.css enforces GPU compositor offloading, dual daylight presets (Cryst
   }
   assert.equal(cssBraces, 0, 'style.css curly braces must be 100% balanced');
 
-  // 1) 常驻底部输入舱与首页大面板彻底拔除 backdrop-filter，仅小面积临时浮层保留 blur(16px)
-  const composerBlock = css.match(/& \.surface-composer-card\{[\s\S]*?\n\}/)?.[0] || '';
-  assert.ok(composerBlock.includes('backdrop-filter:none !important'), '.surface-composer-card must force backdrop-filter:none !important');
-  assert.equal(composerBlock.includes('blur('), false, '.surface-composer-card must not apply any blur()');
+  // 1) 首页大面板禁用 backdrop-filter，仅临时浮层(.ag-cs-nav-outline-popover / .ag-cs-ctx-menu)保留 blur(16px)，不改原生输入舱样式
+  assert.equal(css.includes('& .surface-composer-card{'), false, 'Streamlined style.css must leave native .surface-composer-card untouched');
 
   const homePanelLine = css.split('\n').find((l) => l.startsWith('.ag-cs-home-panel{')) || '';
   assert.ok(homePanelLine.includes('backdrop-filter:none'), '.ag-cs-home-panel must disable backdrop-filter');
   assert.equal(homePanelLine.includes('blur('), false, '.ag-cs-home-panel must not apply blur()');
 
-  assert.ok(css.includes('backdrop-filter:blur(16px)'), 'Transient popovers (.agy-overlay / overview-panel) should retain moderate blur(16px)');
+  assert.ok(css.includes('backdrop-filter:blur(16px)'), 'Transient Prism overlays (.ag-cs-nav-outline-popover / .ag-cs-ctx-menu) should retain moderate blur(16px)');
   assert.equal(css.includes('blur(20px)'), false);
   assert.equal(css.includes('blur(24px)'), false);
 
-  // 2) 流式吐字移除逐词 filter:blur(4px)，100% 纯 GPU 合成层属性 + 收敛侧栏无限滤镜位移
-  const streamKeyframe = css.split('\n').find((l) => l.startsWith('@keyframes ag-cs-stream-chunk')) || '';
-  assert.ok(streamKeyframe.includes('translate3d(0,2.5px,0)'), 'ag-cs-stream-chunk must use pure GPU translate3d(0, 2.5px, 0)');
-  assert.equal(streamKeyframe.includes('filter'), false, 'ag-cs-stream-chunk must never animate filter/blur');
+  // 2) 精简版移除原生流式、行/胶囊动画覆盖
   assert.equal(css.includes('ag-cs-row-aurora'), false, 'Expensive background-position row-aurora loop must be removed');
   assert.equal(css.includes('ag-cs-pill-breath'), false, 'Expensive filter:brightness pill-breath loop must be removed');
 
-  // 3) 关键特异性与防黑边防线（滚动视口禁用全屏离屏 mask-image 解锁 GPU 合成快速滚动）+ warm/claude 暖调同享 + .ag-prism-thought-raw-toggle 零闪烁保护
-  assert.ok(css.includes('[data-testid="autoscroll-viewport"]{-webkit-mask-image:none !important;mask-image:none !important;}'));
-  assert.ok(css.includes('&[data-ag-cs-style][data-ag-cs-style] [data-testid="thinking-collapsible-trigger"]+div{'));
-  assert.ok(css.includes('&[data-ag-cs-style][data-ag-cs-style] [data-testid="thinking-collapsible-trigger"][aria-expanded="true"]+div{'));
+  // 3) 调色板与核心样式守卫
   assert.ok(css.includes('[data-ag-cs-palette="warm"]'));
-  assert.ok(css.includes('.ag-prism-thought-raw-toggle{') && css.includes('animation:none !important'));
 
-  // 4) 双浅色白昼光学重塑（Daylight Crystal & Warm Alabaster）+ Hero C/D/E 非白扫白高饱和宝石四色
+  // 4) 双浅色白昼光学重塑（Daylight Crystal & Warm Alabaster）
   for (const token of [
     '--sidebar:#E8EEF6 !important',
     '--background:#F4F7FB !important',
@@ -1072,7 +1063,6 @@ test('style.css enforces GPU compositor offloading, dual daylight presets (Cryst
     '--ag-cs-run-core:#FFFFFF',
     '--ag-cs-run-star:#2563EB',
     '--ag-cs-thought-rule:rgba(37,99,235,.45)',
-    '@keyframes ag-cs-sonar-pulse-light',
     'rgba(37,99,235,.065)',
   ]) {
     assert.ok(css.includes(token), `Expected style.css to include daylight optical token: ${token}`);

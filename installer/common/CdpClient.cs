@@ -803,11 +803,11 @@ namespace AgyClaudeStyle
             { "palette", "obsidian", "host,obsidian,warm,claude" }, { "lightPreset", "crystal", "crystal,alabaster" },
             { "darkAuraStyle", "prism", "prism,neon" }, { "motionLevel", "ultra", "off,subtle,standard,ultra" },
             { "performanceMode", "balanced", "balanced,performance,quality,auto,eco" }, { "targetFps", "native", "60,120,180,native" },
-            { "telemetryModule", "auto", "A" }, { "telemetryQuotaMode", "both", "compact,both" },
-            { "effortSliderModule", "auto", "A" }, { "effortMemory", "on", "O" }, { "periodicModelPicker", "on", "O" },
+            { "telemetryModule", "off", "A" }, { "telemetryQuotaMode", "both", "compact,both" },
+            { "effortSliderModule", "off", "A" }, { "effortMemory", "off", "O" }, { "periodicModelPicker", "off", "O" },
             { "thoughtTranslate", "off", "off,machine,ai" }, { "thoughtTrigger", "preload", "preload,expand" },
             { "homeLayout", "studio", "studio,classic,off" }, { "homeMode", "studio", "studio,classic,off" },
-            { "convRipple", "off", "off,subtle,medium,full" }, { "ripple", "on", "O" }, { "composer", "on", "O" },
+            { "convRipple", "off", "off,subtle,medium,full" }, { "ripple", "on", "O" }, { "composer", "off", "O" },
             { "prismRimStyle", "simple", "prism,simple" }, { "placeholderStyle", "host", "studio,host" },
             { "promptStyle", "host", "studio,host" }, { "mascot", "off", "crab,minis,quad,quad-minis,dual,off" },
             { "logoInk", "antigravity", "accent,foreground,antigravity" }, { "sidebar", "off", "O" },
@@ -820,8 +820,8 @@ namespace AgyClaudeStyle
             { "sidebarStudio", "off", "O" }, { "hostLocalization", "off", "A" },
             { "autoUpdate", "off", "O" }, { "updateChannel", "stable", "stable,beta" }
         };
-        private static readonly string[] BoolSchemaDefaultTrueKeys = new string[] { "ignoreReducedMotion", "homeRipple", "composerRestyle", "prismRim", "smoothCaret", "contextMenu", "codeLigatures" };
-        private static readonly string[] BoolSchemaDefaultFalseKeys = new string[] { "sidebarRestyle", "sidebarCompact", "autoArchiveOnExit" };
+        private static readonly string[] BoolSchemaDefaultTrueKeys = new string[] { "ignoreReducedMotion", "homeRipple", "prismRim", "contextMenu", "codeLigatures" };
+        private static readonly string[] BoolSchemaDefaultFalseKeys = new string[] { "composerRestyle", "sidebarRestyle", "sidebarCompact", "smoothCaret", "autoArchiveOnExit" };
         private static readonly string[] StringSchemaKeys = new string[] { "chatFontCustom", "codeFontCustom" };
 
         private static List<object> ExpandEnumSpec(string spec)

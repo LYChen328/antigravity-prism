@@ -849,7 +849,7 @@ test('settings-panel & 5-language i18n render autoUpdate(off default), update co
     const autoOffBtn = sec.querySelectorAll('button[data-ag-cs-key="autoUpdate"]').find((b) => b.getAttribute('data-ag-cs-val') === '"off"');
 
     assert.equal(autoOffBtn.getAttribute('aria-pressed'), 'true', 'autoUpdate must default to off in UI');
-    assert.equal(badge.hidden, false, 'Update badge must light up when update-status finds new version');
+    assert.equal(badge, null, 'Streamlined settings header omits update badge');
     assert.equal(applyBtn.hidden, false, 'Hot-reload update button must show on Windows');
     assert.ok(noteEl.textContent.includes('Ctrl+R'), 'Update note must mention Ctrl+R / Cmd+R hard reload hint');
 

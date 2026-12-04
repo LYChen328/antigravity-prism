@@ -179,7 +179,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
   function shouldEnableEffortSlider(config = null) {
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     const raw = cfg.effortSliderModule !== undefined ? cfg.effortSliderModule : cfg.effortSlider;
-    return raw !== 'off' && raw !== false;
+    return raw === 'on' || raw === true;
   }
 
   function readCompiledEffortSliderAssets(opts = null) {

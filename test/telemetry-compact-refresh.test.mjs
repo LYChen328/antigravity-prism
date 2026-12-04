@@ -575,13 +575,13 @@ test('U9 Frontend: /compact Enter, send click, slash option & Stop-button remova
   ctl.sync({ telemetryModule: 'on', language: 'zh-CN' });
   await sleep(30);
   const bar = ctl.getPrimaryBar();
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '90%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '90% 已用 · 10% 剩余');
 
   // 1) Enter 提交 /compact：~1.2s 内回落至 5% 并自动早停
   env.editor.textContent = '/compact';
   env.emitDoc('keydown', { key: 'Enter', target: env.editor });
   await sleep(1300);
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '5%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '5% 已用 · 95% 剩余');
   assert.equal(freshCount, 2, 'burst must auto-stop immediately after compacted drop');
   await sleep(1050);
   assert.equal(freshCount, 2, 'no extra freshContext polling after auto-stop');
@@ -589,11 +589,11 @@ test('U9 Frontend: /compact Enter, send click, slash option & Stop-button remova
   // 2) 二次 /compact（基准已为 compacted=true、30%）不得因 sampledAt 变化误早停
   currentSnap = makeSnap(153600, { compacted: true, sampledAt: '2026-11-26T10:01:00.000Z' });
   await ctl.refresh({ immediate: true });
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '30%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '30% 已用 · 70% 剩余');
   ctl.notifyCompact(CID_1, [40, 50, 80, 100]);
   await sleep(160);
   assert.equal(freshCount, 4, 'second /compact must NOT prematurely stop before tokens drop');
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '6%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '6% 已用 · 94% 剩余');
 
   // 3) 点击发送按钮 & 斜杠菜单 /compact
   const beforeSend = freshCount;
@@ -610,7 +610,7 @@ test('U9 Frontend: /compact Enter, send click, slash option & Stop-button remova
   // 4) Stop/Cancel 按钮消失（wasBusy -> !nowBusy）自动触发 180ms 快速复核
   currentSnap = makeSnap(435200, { compacted: false, sampledAt: '2026-11-26T10:02:00.000Z' });
   await ctl.refresh({ immediate: true });
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '85%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '85% 已用 · 15% 剩余');
 
   const stopBtn = env.mkEl('button');
   stopBtn.setAttribute('data-testid', 'input-cancel-button');
@@ -624,7 +624,7 @@ test('U9 Frontend: /compact Enter, send click, slash option & Stop-button remova
   seatMo.trigger([{ type: 'childList', target: env.footer, addedNodes: [], removedNodes: [stopBtn] }]);
   await sleep(260);
   assert.ok(freshCount > beforeBusyDone, 'busy->idle transition must trigger fast freshContext recheck');
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '7%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '7% 已用 · 93% 剩余');
   assert.ok(calls.filter((c) => c.freshContext).every((c) => c.force === false), 'freshContext bursts must never set force=true');
 
   ctl.destroy();
@@ -645,7 +645,7 @@ test('U9 Frontend: reqGen prevents stale slow poll rollback, mRes syncs UI immed
   resolvers.shift().resolve(makeSnap(450560, { sampledAt: '2026-11-26T10:00:00.000Z' }));
   await sleep(10);
   const bar = ctl.getPrimaryBar();
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '88%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '88% 已用 · 12% 剩余');
 
   // 1) 竞态防回滚：慢普通请求晚于 freshContext 快刷到达，reqGen 丢弃 88% 旧包
   const slowP = ctl.refresh({ immediate: true });
@@ -654,26 +654,26 @@ test('U9 Frontend: reqGen prevents stale slow poll rollback, mRes syncs UI immed
   const [slowReq, fastReq] = [resolvers.shift(), resolvers.shift()];
   fastReq.resolve(makeSnap(25600, { compacted: true, sampledAt: '2026-11-26T10:00:05.000Z' }));
   await fastP;
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '5%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '5% 已用 · 95% 剩余');
   slowReq.resolve(makeSnap(450560, { compacted: false, sampledAt: '2026-11-26T10:00:01.000Z' }));
   await slowP;
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '5%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '5% 已用 · 95% 剩余');
 
   // 2) mRes 跨桥即时同步渲染 + 防旧 sampledAt 回滚 + 防跨会话串台
   const pNew = env.window.agPulseHost.getMetrics({ conversationId: CID_1 });
   resolvers.shift().resolve(makeSnap(20480, { compacted: true, sampledAt: '2026-11-26T10:00:06.000Z' }));
   await pNew;
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '4%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '4% 已用 · 96% 剩余');
 
   const pOld = env.window.agPulseHost.getMetrics({ conversationId: CID_1 });
   resolvers.shift().resolve(makeSnap(400000, { compacted: false, sampledAt: '2026-11-26T10:00:02.000Z' }));
   await pOld;
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '4%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '4% 已用 · 96% 剩余');
 
   const pOther = env.window.agPulseHost.getMetrics({ conversationId: CID_2 });
   resolvers.shift().resolve(makeSnap(358400, { compacted: false, sampledAt: '2026-11-26T10:00:09.000Z' }));
   await pOther;
-  assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '4%');
+  assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '4% 已用 · 96% 剩余');
 
   // 3) 失焦/隐藏 0 后台开销 & destroy() 100% 清理监听器
   const beforeBlur = burstCalls;
@@ -705,7 +705,7 @@ test('U9 Frontend: burstGen prevents same-session re-arm race (no early-clear or
     await sleep(10);
     const bar = ctl.getPrimaryBar();
     const conv = env.document.querySelector('[data-testid="conversation-view"]');
-    assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '88%');
+    assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '88% 已用 · 12% 剩余');
 
     // 1) 同会话二次 armCompactBurst：旧代际在途请求返回“已压缩”结果绝不能误清第 2 代际定时链
     ctl.notifyCompact(CID_1, [20, 40, 40]);
@@ -730,7 +730,7 @@ test('U9 Frontend: burstGen prevents same-session re-arm race (no early-clear or
     // 清理 gen-3 在途请求并让其早停
     pending.shift().resolve(makeSnap(25600, { compacted: true, sampledAt: '2026-11-26T10:00:05.000Z' }));
     await sleep(30);
-    assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '5%');
+    assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '5% 已用 · 95% 剩余');
 
     // 3) isStaleResult 拦截过期回包时直接返回，绝不写回 snapByCid（含 groups=[] 与 groups=[...] 两种形态）
     const slowP1 = ctl.refresh({ immediate: true });
@@ -739,7 +739,7 @@ test('U9 Frontend: burstGen prevents same-session re-arm race (no early-clear or
     const fastReq1 = pending.shift();
     fastReq1.resolve(makeSnap(20480, { compacted: true, sampledAt: '2026-11-26T10:00:10.000Z' }));
     await fastP1;
-    assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '4%');
+    assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '4% 已用 · 96% 剩余');
 
     // 过期慢回包携带 groups: []（绕过 mRes L253）直达 L712 isStaleResult，不得污染 snapByCid
     slowReq1.resolve({
@@ -751,7 +751,7 @@ test('U9 Frontend: burstGen prevents same-session re-arm race (no early-clear or
       },
     });
     await slowP1;
-    assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '4%');
+    assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '4% 已用 · 96% 剩余');
     assert.equal(ctl.getSnapshotForBar(CID_1)?.speed?.context?.usedTokens, 20480, 'stale reply (groups=[]) must NOT overwrite snapByCid');
 
     // 过期慢回包携带 groups=[...] 且较旧 sampledAt，同样不得污染 snapByCid
@@ -774,7 +774,7 @@ test('U9 Frontend: burstGen prevents same-session re-arm race (no early-clear or
     env.window.location.pathname = `/c/${CID_1}`;
     env.window.location.href = `https://local/c/${CID_1}`;
     env.emitWin('popstate');
-    assert.equal(bar.shadowRoot.getElementById('context-percent').textContent, '5%', 'returning to CID_1 must render 5% from LRU without flashing stale value');
+    assert.equal(bar.shadowRoot.getElementById('context-summary').textContent, '5% 已用 · 95% 剩余', 'returning to CID_1 must render 5% from LRU without flashing stale value');
   } finally {
     ctl.destroy();
   }

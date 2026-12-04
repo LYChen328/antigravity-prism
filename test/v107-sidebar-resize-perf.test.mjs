@@ -939,7 +939,7 @@ test('P0-1 + P0-2 ui-runtime end-to-end: aux-pane-split drag sets data-ag-cs-res
   const api = sb.window.__agPrism;
   assert.ok(api, 'ui-runtime must boot cleanly');
   assert.equal(auxSplit.getAttribute('data-ag-cs-aux-dual'), '1');
-  assert.equal(rowB.getAttribute('data-ag-cs-row-running'), '1');
+  assert.equal(rowB.getAttribute('data-ag-cs-row-running'), null);
 
   // Find axO (observing auxSplit/auxRight) and mainObserver (observing html)
   const mainMo = moInstances.find((m) => m.targets.some((t) => t.target === html));
@@ -975,18 +975,16 @@ test('P0-1 + P0-2 ui-runtime end-to-end: aux-pane-split drag sets data-ag-cs-res
   env.flushRafs(16);
   assert.equal(html.hasAttribute('data-ag-cs-resizing'), false, 'Pointerup must clear data-ag-cs-resizing after 120ms');
 
-  // 4) Sidebar pointerdown on running row locks running attr across 1-frame empty gap before rAF
+  // 4) Sidebar pointerdown keeps native sidebar rows untouched in streamlined mode
   dispatchDoc('pointerdown', { target: rowB, clientX: 60, clientY: 90 });
-  spinB.remove(); // 1-frame empty gap: spinner gone, stop button not yet mounted
+  spinB.remove();
   rowA.setAttribute('data-selected', 'false');
   rowB.setAttribute('data-selected', 'true');
   mainMo.cb([{ type: 'attributes', target: rowB, attributeName: 'data-selected' }]);
-  assert.equal(rowB.getAttribute('data-ag-cs-row-running'), '1', 'Running attr must stay locked synchronously BEFORE rAF');
+  assert.equal(rowB.getAttribute('data-ag-cs-row-running'), null);
   env.flushRafs(16);
-  assert.equal(rowB.getAttribute('data-ag-cs-row-running'), '1', 'Running attr must stay locked AFTER rAF');
-  const pill = body.querySelector('.ag-cs-sidebar-glide-pill');
-  assert.ok(pill, 'Glide pill must exist after sidebar switch');
-  assert.equal(pill.getAttribute('data-ag-cs-glide-running'), '1', 'Glide pill must carry running attr (no pure blue flash)');
+  assert.equal(rowB.getAttribute('data-ag-cs-row-running'), null);
+  assert.equal(body.querySelector('.ag-cs-sidebar-glide-pill'), null, 'Streamlined mode must not mount sidebar glide pill');
 
   api.destroy();
   assert.equal(html.hasAttribute('data-ag-cs-resizing'), false);
@@ -996,22 +994,6 @@ test('style.css hygiene & PR #10 / P0-1 / P0-2 CSS contracts (0 :has(), 0 non-AS
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
   assert.equal((css.match(/:has\(/g) || []).length, 0, 'style.css must have 0 :has() selectors');
   assert.equal(/[^\x00-\x7F]/.test(css), false, 'style.css must have 0 non-ASCII characters');
-  assert.match(
-    css,
-    /\.ag-cs-sidebar-glide-pill\[data-ag-cs-glide-running="1"\]::after\{background:var\(--_rb\);box-shadow:0 0 6px rgba\(49,134,255,\.35\);?\}/,
-    'style.css must style running glide pill accent bar with var(--_rb)'
-  );
-  assert.match(
-    css,
-    /\.ag-cs-sidebar-glide-pill\[data-ag-cs-glide-running="1"\]\{background-image:var\(--ag-cs-run-wash\);?\}/,
-    'style.css must blend running wash on running glide pill'
-  );
-  assert.ok(
-    css.includes('html[data-ag-cs-style][data-ag-cs-resizing="1"]') && css.includes('transition:none !important;'),
-    'style.css must freeze layout transitions during html[data-ag-cs-resizing="1"]'
-  );
-  assert.ok(
-    css.includes('html[data-ag-cs-model-menu="1"] :is([data-ag-cs-model-submenu="1"],[data-testid="context-menu-submenu-popup"]){z-index:65 !important;}'),
-    'style.css must elevate PR #10 model submenu & context-menu-submenu-popup to z-index:65 above overlay z-index:60'
-  );
+  assert.equal(css.includes('.ag-cs-sidebar-glide-pill'), false, 'Streamlined style.css omits native sidebar glide pill');
+  assert.equal(css.includes('data-ag-cs-resizing'), false, 'Streamlined style.css omits resizing override');
 });

@@ -1912,52 +1912,46 @@ test('inline-fallback renders 5h and weekly quota chips in composer bar, hides u
     const fChip = sr.querySelector('[data-card="five"]');
     const wChip = sr.querySelector('[data-card="week"]');
     const sChip = sr.querySelector('[data-card="speed"]');
-    assert.ok(fChip && wChip && sChip);
+    const cChip = sr.querySelector('[data-card="cache"]');
+    const xChip = sr.querySelector('[data-card="context"]');
+    assert.equal(fChip, null, 'composer bar must not render 5h quota chip');
+    assert.equal(wChip, null, 'composer bar must not render weekly quota chip');
+    assert.equal(xChip, null, 'composer bar must not render context ring/usage chip');
+    assert.equal(sr.getElementById('context-ring'), null);
+    assert.equal(sr.getElementById('context-percent'), null);
+    assert.equal(sr.getElementById('cache-total'), null);
+    assert.ok(sChip && cChip);
 
     const barChildren = sr.querySelector('.bar').children;
-    assert.equal(barChildren[0], fChip, '5h quota chip sits first in bar (left of speed)');
-    assert.equal(barChildren[1], wChip, 'weekly quota chip sits before speed chip');
-    assert.equal(barChildren[2], sChip);
+    assert.equal(barChildren.length, 2, 'composer bar must keep only speed and cache chips');
+    assert.equal(barChildren[0], sChip, 'speed chip sits first in bar');
+    assert.equal(barChildren[1], cChip, 'cache chip sits second in bar');
+    assert.equal(sr.getElementById('tps').textContent, '64.2');
+    assert.equal(sr.getElementById('cache-rate').textContent, '95.0%');
 
-    // Default 'both' mode shows both 5h and weekly chips simultaneously
-    assert.equal(fChip.hidden, false, 'default both mode shows 5h chip');
-    assert.equal(sr.getElementById('five-balance').textContent, '92%');
-    assert.equal(fChip.getAttribute('data-warn'), null);
-
-    assert.equal(wChip.hidden, false);
-    assert.equal(sr.getElementById('week-balance').textContent, '34%');
-    assert.equal(wChip.getAttribute('data-warn'), '1', '<= 35% must mark data-warn="1"');
-    assert.ok((wChip.getAttribute('title') || '').includes('周 34%'));
+    // Detail card (#context-card) still displays full 5h & weekly quotas and opens on cache chip click
     assert.match(sr.getElementById('context-five-quota').textContent, /^92% · /);
     assert.match(sr.getElementById('context-week-quota').textContent, /^34% · /);
 
-    // telemetryQuotaMode='compact' hides looser 5h chip when weekly is tighter
-    ctrl.sync({ telemetryModule: 'on', telemetryQuotaMode: 'compact', language: 'zh-CN' });
-    assert.equal(fChip.hidden, true, 'compact mode hides looser 5h chip when weekly is tighter');
-    assert.equal(wChip.hidden, false, 'compact mode shows tighter weekly chip');
-
-    // Click weekly chip -> opens context/quota detail card cleanly
     const ctxCard = sr.getElementById('context-card');
     assert.equal(ctxCard.hidden, true);
-    wChip.dispatchEvent({ type: 'click' });
-    assert.equal(ctxCard.hidden, false, 'clicking quota chip opens detail card');
-    assert.equal(wChip.getAttribute('aria-expanded'), 'true');
+    cChip.dispatchEvent({ type: 'click' });
+    assert.equal(ctxCard.hidden, false, 'clicking cache chip opens detail card');
+    assert.equal(cChip.getAttribute('aria-expanded'), 'true');
 
-    // Switch active model to Claude (critical 5h 14%, unavailable weekly) in compact mode
+    // Switch active model to Claude (critical 5h 14%, unavailable weekly) -> detail card quota rows update cleanly
     ctrl.sync({ telemetryModule: 'on', telemetryQuotaMode: 'compact', language: 'zh-CN' });
     mockModel = 'Claude Opus';
     await ctrl.refresh();
-    assert.equal(fChip.hidden, false, 'compact mode shows sole available 5h chip');
-    assert.equal(sr.getElementById('five-balance').textContent, '14%');
-    assert.equal(fChip.getAttribute('data-warn'), '2', '<= 15% must mark data-warn="2"');
-    assert.equal(wChip.hidden, true, 'unavailable weekly window must hide week chip');
+    assert.match(sr.getElementById('context-five-quota').textContent, /^14% · /);
+    assert.equal(sr.getElementById('context-five-quota').getAttribute('data-warn'), '2', '<= 15% must mark data-warn="2"');
+    assert.equal(sr.getElementById('context-week-quota').textContent, '—');
 
-    // Responsive TIER_CSS retains progressive fold hooks for speed/cache/week/five
+    // Responsive CSS retains external TIER_CSS and fallback 2-chip fold hooks
     const cssText = sr.querySelector('style').textContent;
-    assert.ok(cssText.includes('[data-card="speed"]'), 'shadow CSS must keep tier-1 fold rule for speed chip');
-    assert.ok(cssText.includes('[data-card="cache"]'), 'shadow CSS must keep tier-2 fold rule for cache chip');
-    assert.ok(cssText.includes('[data-card="week"]'), 'shadow CSS must keep tier-3 fold rule for week chip');
-    assert.ok(cssText.includes('[data-card="five"]'), 'shadow CSS must keep tier-3 fold rule for five chip');
+    assert.ok(cssText.includes('[data-card="speed"]'), 'shadow CSS must keep fold rule for speed chip');
+    assert.ok(cssText.includes('[data-card="cache"]'), 'shadow CSS must keep fold rule for cache chip');
+    assert.ok(cssText.includes('[data-ag-prism-fallback="1"][data-t~="4"]'), 'fallback bar must fold speed only at narrow tier 4');
   } finally {
     ctrl.destroy();
   }

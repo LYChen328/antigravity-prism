@@ -567,8 +567,7 @@
       qs(rootEl, '[data-ag-cs-row="performanceMode"]') &&
       qs(rootEl, '[data-ag-cs-row="ignoreReducedMotion"]') &&
       qs(rootEl, '[data-ag-cs-row="chatFont"]') &&
-      qs(rootEl, 'button[data-ag-cs-code-custom="1"]') &&
-      (!qs(rootEl, '[data-ag-cs-row="telemetryModule"]') || qs(rootEl, '[data-ag-cs-row="telemetryQuotaMode"]'))
+      qs(rootEl, 'button[data-ag-cs-code-custom="1"]')
     ) {
       return true;
     }
@@ -705,33 +704,8 @@
         }
       }
 
-      // 4. 底栏配额显示模式（模块区，紧随 telemetryModule 下方）
-      const qmRow = ensureTelemetryQuotaModeRow(rootEl, doc, ctx);
-      if (qmRow) {
-        qmRow.__extResync = resyncNow;
-        const tEl = qs(qmRow, '[data-k="t"]');
-        const dEl = qs(qmRow, '[data-k="d"]');
-        if (tEl && tEl.textContent !== extUi.setTelemetryQuotaModeTitle) tEl.textContent = extUi.setTelemetryQuotaModeTitle || 'Footer Quota Display';
-        if (dEl && dEl.textContent !== extUi.setTelemetryQuotaModeDesc) dEl.textContent = extUi.setTelemetryQuotaModeDesc || '';
-        if (qmRow.style) qmRow.style.opacity = telOff ? '0.55' : '';
-        if (telOff) sa(qmRow, 'data-ag-cs-dimmed', '1');
-        else ra(qmRow, 'data-ag-cs-dimmed');
-        const grp = qs(qmRow, '.ag-cs-seg-group');
-        if (grp) {
-          const btns = grp.querySelectorAll ? grp.querySelectorAll('button[data-ag-cs-ext-key="telemetryQuotaMode"]') : [];
-          for (let i = 0; i < btns.length; i++) {
-            const b = btns[i];
-            const val = ga(b, 'data-ag-cs-ext-qmode') || 'compact';
-            const optKey = QUOTA_MODE_OPT_KEYS[val];
-            const lbl = (optKey && extUi[optKey]) || val;
-            if (b.textContent !== lbl) b.textContent = lbl;
-            const act = val === telQuotaMode;
-            sa(b, 'aria-pressed', act ? 'true' : 'false');
-            if (act) sa(b, 'data-pressed');
-            else ra(b, 'data-pressed');
-          }
-        }
-      }
+      const oldQmRow = qs(rootEl, '[data-ag-cs-row="telemetryQuotaMode"]');
+      if (oldQmRow) oldQmRow.remove();
     });
 
     rootEl.__extBeta4Sig = extSig;

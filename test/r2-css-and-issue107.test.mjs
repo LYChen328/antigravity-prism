@@ -125,29 +125,14 @@ function makeMiniEl(tag, opts = {}) {
   return el;
 }
 
-test('1. Issue #107: style.css strips dark/light sharp box border/outline/box-shadow on [data-testid="agent-input-box"] and #antigravity.agentSidePanelInputBox', () => {
+test('1. Streamlined style.css preserves native [data-testid="agent-input-box"] & #antigravity.agentSidePanelInputBox and enforces CSS hygiene', () => {
   const rawCss = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
   assert.equal(/:has\(/.test(rawCss), false, 'style.css must contain 0 :has()');
   assert.equal(/[^\x00-\x7F]/.test(rawCss), false, 'style.css must stay 100% ASCII');
 
-  const composerIdx = rawCss.indexOf('html[data-ag-cs-style][data-ag-cs-composer="on"]{');
-  assert.ok(composerIdx > 0, 'composer block must exist');
-  const composerSlice = rawCss.slice(composerIdx, composerIdx + 1200);
-
-  assert.ok(
-    composerSlice.includes('& [data-testid="agent-input-box"]{background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;&:is(:focus,:focus-within,:focus-visible){border:0!important;outline:none!important;box-shadow:none!important}}'),
-    'Outer [data-testid="agent-input-box"] and its focus states must clear sharp border/outline/box-shadow'
-  );
-  assert.ok(
-    composerSlice.includes('& #antigravity\\.agentSidePanelInputBox{\nbackground:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;'),
-    '#antigravity.agentSidePanelInputBox must declare outline:none!important'
-  );
-  assert.ok(
-    composerSlice.includes('&:is(:focus,:focus-within,:focus-visible){border:0!important;outline:none!important;box-shadow:none!important}'),
-    '#antigravity.agentSidePanelInputBox focus states must clear border/outline/box-shadow'
-  );
-  // Inner .surface-composer-card retains rounded prism border & :focus-within glow
-  assert.ok(rawCss.includes('& .surface-composer-card{') && rawCss.includes('&:focus-within{border-color:var(--card-border,var(--ag-cs-border-2))!important;'));
+  assert.equal(rawCss.includes('html[data-ag-cs-style][data-ag-cs-composer="on"]{'), false, 'Streamlined style.css must not include native composer override block');
+  assert.equal(rawCss.includes('[data-testid="agent-input-box"]'), false, 'Streamlined style.css must leave native agent-input-box untouched');
+  assert.equal(rawCss.includes('agentSidePanelInputBox'), false, 'Streamlined style.css must leave native agentSidePanelInputBox untouched');
   // Redundant >body:is(.theme-light,.light-theme,.light) aliases purged from style.css
   assert.equal(rawCss.includes('>body:is(.theme-light,.light-theme,.light)'), false, 'style.css must drop redundant >body:is(.theme-light,...) aliases');
 });
@@ -160,13 +145,14 @@ test('2. css-flatten.cjs + css-pack.cjs: eliminates +126.8 KB cartesian bloat, s
 
   const compactBytes = Buffer.byteLength(flatCompact, 'utf8');
   const expandedBytes = Buffer.byteLength(flatExpanded, 'utf8');
-  assert.ok(compactBytes < expandedBytes - 40000, `Default flatten (${compactBytes} B) must save > 40 KB over expandTopLevelIs (${expandedBytes} B)`);
+  assert.ok(compactBytes < expandedBytes, `Default flatten (${compactBytes} B) must save bytes over expandTopLevelIs (${expandedBytes} B)`);
   assert.equal((flatCompact.match(/(?<!["'=\w])&(?![\w])/g) || []).length, 0, 'Flattened CSS must have 0 residual & nesting');
 
   const buckets = cssPack.splitCssIntoBuckets(flatCompact);
-  for (const name of ['core', 'themeLight', 'viewHome', 'viewSidebar', 'viewSettings', 'paletteWarm', 'paletteHost', 'motionSubtle', 'motionFull']) {
+  for (const name of ['core', 'themeLight', 'viewHome', 'viewSettings', 'paletteWarm', 'paletteHost', 'motionSubtle', 'motionFull']) {
     assert.ok(typeof buckets[name] === 'string' && buckets[name].length > 0, `Bucket ${name} must be non-empty`);
   }
+  assert.equal(buckets.viewSidebar, '', 'Streamlined style.css has empty viewSidebar bucket');
 
   // Dark chat active rules (core + viewSidebar + motionFull) MUST stay strictly < 180 KB
   const darkChatActiveBytes = ['core', 'viewSidebar', 'motionFull'].reduce(
@@ -185,7 +171,7 @@ test('2. css-flatten.cjs + css-pack.cjs: eliminates +126.8 KB cartesian bloat, s
   assert.equal(typeof unpacked, 'string');
   assert.equal(unpacked, flatCompact, 'Default packCssJsExpr must preserve single-block flattened CSS verbatim');
   assert.equal(unpacked.includes('/*@ag:'), false, 'Default single-block packCssJsExpr must contain 0 /*@ag: bucket markers');
-  assert.ok(unpacked.includes('[data-ag-cs-theme="light"]') && unpacked.includes('div[role="dialog"]'), 'Single-block CSS must include light theme and deep dialog rules');
+  assert.ok(unpacked.includes('[data-ag-cs-theme="light"]') && unpacked.includes('#ag-cs-settings-sec'), 'Single-block CSS must include light theme and settings rules');
   assert.ok(
     Buffer.byteLength(packedExpr, 'utf8') < Buffer.byteLength(bucketedExpr, 'utf8'),
     `Single-block packed CSS (${Buffer.byteLength(packedExpr, 'utf8')} B) must save bytes over bucketed CSS (${Buffer.byteLength(bucketedExpr, 'utf8')} B)`
@@ -272,10 +258,9 @@ test('3. window.__agPrismCssMgr: single-block adoptedStyleSheets mount, 0 extra 
   assert.equal(prismSheet.text.includes('/*@ag:'), false, 'Single-pack sheet must contain 0 bucket markers');
   assert.ok(
     prismSheet.text.includes('[data-ag-cs-theme="light"]') &&
-      prismSheet.text.includes('div[role="dialog"]') &&
       prismSheet.text.includes('#ag-cs-settings-sec') &&
       prismSheet.text.includes('.agy-home'),
-    'Single-pack sheet must always cover light theme, deep nested dialogs, settings & home without fragile MO activation'
+    'Single-pack sheet must always cover light theme, settings & home without fragile MO activation'
   );
   assert.equal(mgr.activeBytes, prismSheet.text.length);
   assert.equal(
@@ -351,20 +336,14 @@ test('3. window.__agPrismCssMgr: single-block adoptedStyleSheets mount, 0 extra 
   const fbStyle = fbDoc.getElementById('ag-prism-css');
   assert.ok(fbStyle && fbStyle.getAttribute('data-ag-cs-adopted') === null);
   assert.equal(fbStyle.textContent.includes('/*@ag:'), false);
-  assert.ok(fbStyle.textContent.includes('div[role="dialog"]') && fbStyle.textContent.includes('[data-ag-cs-theme="light"]'));
+  assert.ok(fbStyle.textContent.includes('#ag-cs-settings-sec') && fbStyle.textContent.includes('[data-ag-cs-theme="light"]'));
   fbSandbox.window.__agPrism.destroy();
   assert.equal(fbDoc.getElementById('ag-prism-css'), null);
 });
 
 test('4. @property (inherits:false) & variable sinking: wallpaper-client, upstream-client, and style.css pseudo-element safety redline', () => {
-  // 4a) style.css registers safe local tokens as inherits:false and NEVER sets inherits:false on pseudo-element vars
+  // 4a) style.css NEVER sets inherits:false on pseudo-element vars
   const styleCss = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  for (const safeVar of ['--_fa', '--ag-origin-x', '--ag-origin-y', '--ag-row-i']) {
-    assert.ok(
-      new RegExp(`@property\\s+${safeVar}\\s*\\{[^}]*inherits\\s*:\\s*false`).test(styleCss),
-      `style.css must register @property ${safeVar} with inherits:false`
-    );
-  }
   for (const forbidden of ['--ag-px', '--ag-py', '--orch-px', '--orch-py', '--knob-px', '--knob-py', '--ag-lift-x', '--ag-lift-y']) {
     assert.equal(
       new RegExp(`@property\\s+${forbidden}\\b`).test(styleCss),
@@ -509,20 +488,9 @@ test('5. Chrome 152 native CSS Anchor Positioning (0 Forced Reflow), scroll-driv
   assert.equal(sbSliderLine.includes('will-change'), false, '.ag-prism-sb-slider must not set static will-change');
   assert.equal(subSliderLine.includes('will-change'), false, '.ag-prism-subslider must not set static will-change');
 
-  // 5c) style.css: scroll-driven top fade, expanded thought contain:layout style (no paint), static will-change & drop-shadow purge
+  // 5c) Streamlined style.css preserves native conversation fade, thought blocks & step-plan; only active heat hint uses will-change
   const styleCss = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  assert.ok(
-    styleCss.includes('@supports (animation-timeline:scroll()){html[data-ag-cs-style] [data-testid="conversation-view"]::before{opacity:0;animation:ag-cs-top-fade linear both;animation-timeline:scroll(nearest block);animation-range:0px 28px}}'),
-    'conversation-view top fade must upgrade to scroll-driven opacity animation'
-  );
-  const thoughtExpLine = styleCss.split('\n').find((l) => l.includes('border-left:1px solid var(--ag-cs-thought-rule)')) || '';
-  assert.ok(thoughtExpLine.includes('contain:layout style;') && !thoughtExpLine.includes('contain:layout style paint'), 'Expanded thinking block must use contain:layout style without paint');
-  const lines = styleCss.split('\n');
-  for (const needle of ['ag-ov-br 4s', 'ag-cs-spark-orbit 2.4s', 'ag-cs-caret-blink 1.05s', 'ag-cs-orbit-spin 2.4s', 'ag-cs-comet-tip 1.1s']) {
-    const ln = lines.find((l) => l.includes(needle)) || '';
-    assert.ok(ln.length > 0, `Expected rule containing ${needle}`);
-    assert.equal(ln.includes('will-change'), false, `Rule (${needle}) must not declare static will-change`);
-  }
-  const spLine = lines.find((l) => l.includes('[data-testid="step-plan-item"]{')) || '';
-  assert.equal(spLine.includes('drop-shadow('), false, 'Completed step-plan checkmark must not use filter:drop-shadow');
+  const staticWillChangeLines = styleCss.split('\n').filter((l) => l.includes('will-change') && !l.includes('[data-shown="true"]'));
+  assert.equal(staticWillChangeLines.length, 0, 'Streamlined style.css must not declare static will-change');
+  assert.equal(styleCss.includes('[data-testid="step-plan-item"]'), false, 'Streamlined style.css must leave native step-plan untouched');
 });

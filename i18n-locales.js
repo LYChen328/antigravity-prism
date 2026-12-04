@@ -120,7 +120,7 @@
     tabQuotas: ["模型配额","模型配額","Quotas"],
     effortTitle: ["推理等级","推理等級","Reasoning effort"],
     grpAppearance: ["外观与版面","外觀與版面","Appearance & Layout"],
-    grpInteraction: ["输入、侧栏与宠物","輸入、側邊欄與寵物","Composer, Sidebar & Mascots"],
+    grpInteraction: ["交互、光效与字体","交互、光效與字體","Interaction, Glow & Fonts"],
     groupModules: ["实用功能模块","實用功能模組","Utility Modules"],
     grpBeta: ["Beta 内容","Beta 內容","Beta Features"],
     betaPlaceholderNotice: ["提示：此分类包含实验性功能，默认关闭，交互与表现可能随版本持续调整。","提示：此分類包含實驗性功能，預設關閉，互動與表現可能隨版本持續調整。","Note: This section contains experimental features that are off by default and may evolve across versions."],

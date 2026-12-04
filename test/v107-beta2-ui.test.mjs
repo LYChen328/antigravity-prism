@@ -436,73 +436,64 @@ test('v1.0.7-beta.2 Task 3 (PR #23 hardening): syncHostAnimatedIcons detects Rea
   assert.ok(runtimeApi && typeof runtimeApi.sync === 'function', 'ui-runtime must expose __agPrism.sync()');
 
   try {
-    // Pass 1: copySvg has lucide-copy -> injects copy-check; settingsBtn has open-settings-tip -> injects settings-gear
+    // Streamlined runtime keeps native host SVG icons untouched across mutations
     runtimeApi.sync();
-    assert.equal(copyBtn.getAttribute('data-ag-cs-icon-injected'), 'copy-check', 'copy button must receive animated copy-check icon');
-    assert.equal(settingsBtn.getAttribute('data-ag-cs-icon-injected'), 'settings-gear', 'settings button must receive animated settings-gear via data-tooltip-id');
-    const rendersAfterPass1 = renderCount;
+    assert.equal(copyBtn.getAttribute('data-ag-cs-icon-injected'), null, 'copy button must stay native');
+    assert.equal(settingsBtn.getAttribute('data-ag-cs-icon-injected'), null, 'settings button must stay native');
+    assert.equal(renderCount, 0, 'streamlined runtime must perform 0 animated icon replacements');
 
-    // Pass 2: unchanged -> WeakMap cache hit, zero redundant renders
-    runtimeApi.sync();
-    assert.equal(renderCount, rendersAfterPass1, 'unchanged buttons must hit iconSigMap cache');
-
-    // Pass 3: React reuses copyBtn and swaps <svg> className to lucide-check (copy -> check)
     copySvg.setAttribute('class', 'lucide lucide-check');
     runtimeApi.sync();
-    assert.equal(copyBtn.getAttribute('data-ag-cs-icon-injected'), null, 'copy->check SVG class swap must invalidate iconSigMap and restore native check icon');
-    assert.equal(copyBtn.querySelector('.ag-anim-icon'), null, 'animated copy icon must be removed when React shows check state');
+    assert.equal(copyBtn.querySelector('.ag-anim-icon'), null);
 
-    // Pass 4: React flips back lucide-check -> lucide-copy (check -> copy)
     copySvg.setAttribute('class', 'lucide lucide-copy');
     runtimeApi.sync();
-    assert.equal(copyBtn.getAttribute('data-ag-cs-icon-injected'), 'copy-check', 'check->copy SVG class swap must invalidate iconSigMap and re-inject animated icon');
-    assert.ok(copyBtn.querySelector('.ag-anim-icon'), 'animated copy icon must re-mount on check->copy transition');
+    assert.equal(copyBtn.querySelector('.ag-anim-icon'), null);
 
-    // Pass 5: settingsBtn role flips button -> menuitem -> must invalidate iconSigMap and restore
     settingsBtn.setAttribute('role', 'menuitem');
     runtimeApi.sync();
-    assert.equal(settingsBtn.getAttribute('data-ag-cs-icon-injected'), null, 'role change to menuitem must invalidate iconSigMap and restore');
+    assert.equal(settingsBtn.getAttribute('data-ag-cs-icon-injected'), null);
 
-    // Pass 6: settingsBtn restores role=button, then clears data-tooltip-id -> must invalidate iconSigMap
+    // Pass 6: settingsBtn restores role=button, then clears data-tooltip-id -> native icons stay untouched
     settingsBtn.setAttribute('role', 'button');
     runtimeApi.sync();
-    assert.equal(settingsBtn.getAttribute('data-ag-cs-icon-injected'), 'settings-gear');
+    assert.equal(settingsBtn.getAttribute('data-ag-cs-icon-injected'), null);
     settingsBtn.removeAttribute('data-tooltip-id');
     runtimeApi.sync();
-    assert.equal(settingsBtn.getAttribute('data-ag-cs-icon-injected'), null, 'data-tooltip-id removal must invalidate iconSigMap');
+    assert.equal(settingsBtn.getAttribute('data-ag-cs-icon-injected'), null);
 
     // Pass 7 (#193 P1-1): Inline SVG without lucide-* class replaced wholesale by React ->
-    // iconSigMap must invalidate on origSvg ref / missing data-ag-cs-orig-svg so new <svg> never sits beside .ag-anim-icon!
+    // native icons stay untouched so inlineCopyBtn gets no .ag-anim-icon
     const inlineCopyBtn = makeNode('button', { 'aria-label': 'Copy' });
     const inlineSvg1 = makeNode('svg', { width: '16' });
     inlineCopyBtn.appendChild(inlineSvg1);
     body.appendChild(inlineCopyBtn);
     runtimeApi.sync();
-    assert.equal(inlineCopyBtn.getAttribute('data-ag-cs-icon-injected'), 'copy-check');
-    assert.equal(inlineSvg1.getAttribute('data-ag-cs-orig-svg'), '1');
-    assert.equal(inlineCopyBtn.querySelectorAll('.ag-anim-icon').length, 1);
+    assert.equal(inlineCopyBtn.getAttribute('data-ag-cs-icon-injected'), null);
+    assert.equal(inlineSvg1.getAttribute('data-ag-cs-orig-svg'), null);
+    assert.equal(inlineCopyBtn.querySelectorAll('.ag-anim-icon').length, 0);
 
     // React unmounts inlineSvg1 and inserts a brand-new visible inlineSvg2 (still no class!)
     inlineSvg1.remove();
     const inlineSvg2 = makeNode('svg', { width: '16' });
     inlineCopyBtn.appendChild(inlineSvg2);
     runtimeApi.sync();
-    assert.equal(inlineSvg2.getAttribute('data-ag-cs-orig-svg'), '1', 'replacement <svg> must be hidden with data-ag-cs-orig-svg="1"');
-    assert.equal(inlineSvg2.hidden, true, 'replacement <svg> must be hidden so dual icons never render side by side');
-    assert.equal(inlineCopyBtn.querySelectorAll('.ag-anim-icon').length, 1, 'must keep strictly 1 .ag-anim-icon after SVG replacement');
+    assert.equal(inlineSvg2.getAttribute('data-ag-cs-orig-svg'), null);
+    assert.equal(inlineSvg2.hidden, false);
+    assert.equal(inlineCopyBtn.querySelectorAll('.ag-anim-icon').length, 0);
 
-    // Pass 8 (#193 P1-1): Container migration (parentElement change into [role="dialog"] and back) invalidates iconSigMap
+    // Pass 8 (#193 P1-1): Container migration (parentElement change into [role="dialog"] and back) keeps native icon untouched
     const dlg = makeNode('div', { role: 'dialog' });
     body.appendChild(dlg);
     dlg.appendChild(inlineCopyBtn);
     runtimeApi.sync();
-    assert.equal(inlineCopyBtn.getAttribute('data-ag-cs-icon-injected'), null, 'moving button into [role="dialog"] must invalidate iconSigMap and restore native icon');
+    assert.equal(inlineCopyBtn.getAttribute('data-ag-cs-icon-injected'), null);
     assert.equal(inlineCopyBtn.querySelectorAll('.ag-anim-icon').length, 0);
     assert.equal(inlineSvg2.hidden, false);
     body.appendChild(inlineCopyBtn);
     runtimeApi.sync();
-    assert.equal(inlineCopyBtn.getAttribute('data-ag-cs-icon-injected'), 'copy-check', 'moving button back out of [role="dialog"] must re-inject animated icon');
-    assert.equal(inlineCopyBtn.querySelectorAll('.ag-anim-icon').length, 1);
+    assert.equal(inlineCopyBtn.getAttribute('data-ag-cs-icon-injected'), null);
+    assert.equal(inlineCopyBtn.querySelectorAll('.ag-anim-icon').length, 0);
 
     // Pass 9 (#193 P1-1): Deferred queue (>20 buttons) concurrent sync + duplicate replay stays idempotent (strictly 1 .ag-anim-icon)
     let deferredBatch = [];
@@ -556,26 +547,18 @@ test('v1.0.7-beta.2 Task 3 (PR #23 hardening): syncHostAnimatedIcons detects Rea
     sb2.__agCsUiMain({ motionLevel: 'ultra' });
     const rt2 = sb2.__agPrism;
     try {
-      // Initial boot already ran sync(): 16 applied synchronously, 8 deferred (not yet injected)
-      assert.equal(deferredBatch.length, 8, '24 buttons must synchronously apply 16 and defer 8');
-      assert.equal(bulkBtns.filter((b) => b.getAttribute('data-ag-cs-icon-injected') === 'copy-check').length, 16);
-      // Before deferred queue drains, another sync() runs: because eqSig was NOT written prematurely,
-      // the remaining 8 unmounted buttons are scanned and applied synchronously (<= 20)
+      // Initial boot runs sync() with animated icons disabled -> 0 deferred, 0 injected
+      assert.equal(deferredBatch.length, 0);
+      assert.equal(bulkBtns.filter((b) => b.getAttribute('data-ag-cs-icon-injected') === 'copy-check').length, 0);
       rt2.sync();
-      assert.equal(bulkBtns.filter((b) => b.getAttribute('data-ag-cs-icon-injected') === 'copy-check').length, 24);
-      // Now the stale deferred queue fires and replays applySingleHostIcon on those same 8 buttons ->
-      // applySingleHostIcon idempotency guard must prevent duplicate .ag-anim-icon!
-      for (const it of deferredBatch) capturedApply(it.btn, it.iconName, it.origSvg, it.size);
-      for (const b of bulkBtns) {
-        assert.equal(b.getAttribute('data-ag-cs-icon-injected'), 'copy-check');
-        assert.equal(b.querySelectorAll('.ag-anim-icon').length, 1, 'applySingleHostIcon idempotency guard must prevent duplicate .ag-anim-icon');
-      }
-      // Subsequent sync hits post-mount eqSig cache with 0 new renders
-      deferredBatch = [];
-      const rendersBeforeCached = renderCount;
+      assert.equal(bulkBtns.filter((b) => b.getAttribute('data-ag-cs-icon-injected') === 'copy-check').length, 0);
+      // Verify applySingleHostIcon idempotency guard still prevents duplicate .ag-anim-icon if called directly
+      capturedApply(bulkBtns[0], 'copy-check', bulkBtns[0].children[0], 16);
+      capturedApply(bulkBtns[0], 'copy-check', bulkBtns[0].children[0], 16);
+      assert.equal(bulkBtns[0].getAttribute('data-ag-cs-icon-injected'), 'copy-check');
+      assert.equal(bulkBtns[0].querySelectorAll('.ag-anim-icon').length, 1, 'applySingleHostIcon idempotency guard must prevent duplicate .ag-anim-icon');
       rt2.sync();
       assert.equal(deferredBatch.length, 0);
-      assert.equal(renderCount, rendersBeforeCached, 'post-mount eqSig must hit iconSigMap cache with 0 re-renders');
     } finally {
       rt2.destroy?.();
     }

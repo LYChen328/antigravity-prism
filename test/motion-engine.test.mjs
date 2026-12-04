@@ -1017,12 +1017,9 @@ test('#257: Velvet stream feathering — Layer A block reveal, Layer B 5-bucket 
   const streamMod = require(path.join(ROOT_DIR, 'stream-choreography.js'));
   const cssSrc = fs.readFileSync(path.join(ROOT_DIR, 'style.css'), 'utf8');
 
-  // Verify Layer B & Layer C CSS rules in style.css
-  for (let i = 0; i < 5; i++) {
-    assert.ok(cssSrc.includes(`::highlight(ag-stream-f${i})`), `Missing ::highlight(ag-stream-f${i}) in style.css`);
-  }
-  assert.match(cssSrc, /\.ag-prism-thought-chunk\{animation:ag-prism-thought-chunk-in (?:\.32s|320ms) cubic-bezier\(\.22,1,\.36,1\) both;?\}/);
-  assert.match(cssSrc, /@keyframes ag-prism-thought-chunk-in\{0%\{opacity:\.08;?\}68%\{opacity:\.94;?\}100%\{opacity:1;?\}\}/);
+  // Streamlined style.css removes native stream highlight & thought-chunk animation overrides (native text stays untouched)
+  assert.equal(cssSrc.includes('::highlight(ag-stream-f0)'), false, 'Streamlined style.css omits native stream highlight CSS');
+  assert.equal(cssSrc.includes('.ag-prism-thought-chunk'), false, 'Streamlined style.css omits .ag-prism-thought-chunk animation CSS');
 
   const prevDoc = globalThis.document;
   const prevCss = globalThis.CSS;

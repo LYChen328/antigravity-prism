@@ -232,14 +232,9 @@ test('ui-runtime isolates sidebar hover mutations (0 sync/icon cascade), detects
   sb.__agPrism.destroy();
 });
 
-test('style.css excludes hover-card-popup from backdrop-filter and enforces Light Mode contrast & mascot clearance', () => {
+test('style.css leaves native hover-card-popup untouched and enforces Light Mode contrast', () => {
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  assert.ok(
-    css.includes('.agy-overlay:not([data-hover-card-popup]):not([data-testid="model-selector-panel"]),.surface-glass:not([data-hover-card-popup]),'),
-    'style.css must exclude [data-hover-card-popup] from backdrop-filter on both .agy-overlay and .surface-glass'
-  );
-  assert.ok(css.includes('padding-bottom:76px !important;'), 'conversation viewport must reserve 76px bottom clearance for dual mascots');
-  assert.ok(css.includes('padding-bottom:72px !important;'), 'studio home must reserve 72px bottom clearance for dual mascots');
+  assert.equal(css.includes('[data-hover-card-popup]'), false, 'Streamlined style.css leaves native hover-card-popup untouched');
   assert.ok(css.includes('--muted-foreground:#4B5B73 !important;'), 'Crystal light muted foreground must meet WCAG AA contrast');
   assert.ok(css.includes('--muted-foreground:#574F45 !important;'), 'Alabaster light muted foreground must meet WCAG AA contrast');
 });

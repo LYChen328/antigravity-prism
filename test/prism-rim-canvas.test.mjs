@@ -187,19 +187,16 @@ test('interaction-takeover-card 与 .agy-takeover-frame 使用全周 prism rim�
     globalThis.performance = prevPerf;
   }
 
-  // style.css 问答卡全周 canvas 样式与暗/浅双主题边缘质感契约
+  // style.css 问答卡全周 canvas 样式（精简版保留 Prism rim canvas 定位，不篡改原生问答卡边框）
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
   assert.ok(
     css.includes('& :is([data-testid="interaction-takeover-card"],.agy-takeover-frame)>.ag-cs-prism-rim-cv,'),
     'style.css 必须为问答卡挂载全周 .ag-cs-prism-rim-cv 定位样式'
   );
-  assert.ok(
-    css.includes('& :is([data-testid="interaction-takeover-card"],.agy-takeover-frame){border-color:var(--border,var(--ag-cs-border-2))!important}'),
-    'style.css 必须赋予暗色问答卡与输入框呼应的边缘质感'
-  );
-  assert.ok(
-    css.includes('border-color:rgba(15,23,42,.11)!important;box-shadow:var(--_sp),0 1px 3px rgba(15,23,42,.06)'),
-    'style.css 必须赋予浅色问答卡清晰的边缘高光与质感'
+  assert.equal(
+    css.includes('& :is([data-testid="interaction-takeover-card"],.agy-takeover-frame){border-color:'),
+    false,
+    '精简版 style.css 不修改原生问答卡边框色'
   );
 });
 

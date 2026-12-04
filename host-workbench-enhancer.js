@@ -106,104 +106,10 @@
 
   function syncSettingsDialogChrome(d, runMut, setA) {
     if (!d?.querySelectorAll) return;
-    const dlgs = qa(d, '[role="dialog"]');
-    if (!dlgs.length) return;
     const run = typeof runMut === 'function' ? runMut : (f) => f();
-    const put =
-      typeof setA === 'function'
-        ? setA
-        : (e, k, v) => {
-            if (e && ga(e, k) !== v) sa(e, k, v);
-          };
-    const clr = (r, a, keep) =>
-      qa(r, `[${a}]`).forEach((e) => {
-        if (e !== keep && ha(e, a)) ra(e, a);
-      });
-    const navBtnsOf = (c) => {
-      const out = [];
-      for (const b of qa(c, 'button, [role="tab"], [role="menuitem"]')) {
-        if (
-          !b ||
-          b.hidden ||
-          ga(b, 'aria-hidden') === 'true' ||
-          ga(b, 'role') === 'switch' ||
-          b.classList?.contains?.('agy-select-trigger') ||
-          cl(b, '[data-slot="toggle-group"], .agy-card, #ag-cs-settings-sec')
-        ) {
-          continue;
-        }
-        if (/\b(?:close|dismiss)\b|关闭|關閉|閉じる/i.test(`${ga(b, 'aria-label') || ''} ${ga(b, 'data-testid') || ''}`)) continue;
-        const t = normLbl(b.textContent);
-        if (t.length >= 1 && t.length <= 48) out.push(b);
-      }
-      return out;
-    };
-
     run(() => {
-      for (const dlg of dlgs) {
-        if (!dlg || tagU(dlg) !== 'DIV' || dlg.classList?.contains?.('agy-overlay') || ha(dlg, 'data-hover-card-popup')) continue;
-        const cards = Array.from(qa(dlg, '.agy-card')).filter((c) => c.classList?.contains?.('divide-y'));
-        const pSec = qs(dlg, '#ag-cs-settings-sec');
-        let panel = null;
-        for (const p of qa(dlg, 'div.p-6')) {
-          if (p.hidden) continue;
-          if (qs(p, '#ag-cs-settings-sec') || qs(p, '.agy-card') || qs(p, 'h2') || qs(p, 'div.space-y-2')) {
-            panel = p;
-            if (qs(p, '#ag-cs-settings-sec') || qs(p, '.agy-card')) break;
-          }
-        }
-        if (!panel && cards.length) panel = cl(cards[0], 'div.p-6') || cards[0].parentElement;
-        if (!panel && pSec) panel = cl(pSec, 'div.p-6') || pSec.parentElement;
-        if (!panel) {
-          const hs = qa(dlg, 'h2');
-          for (let j = hs.length - 1; j >= 0; j--) {
-            if (!hs[j].hidden && !cl(hs[j], 'nav, aside, #ag-cs-settings-sec')) {
-              panel = hs[j].parentElement;
-              break;
-            }
-          }
-        }
-
-        let navCol = null, navBtns = [], rBranch = panel;
-        const tryNav = (c) => {
-          if (!c || c === dlg || c === panel || (panel && isDescOf(c, panel)) || tagU(c) === 'BUTTON') return false;
-          if (c.classList?.contains?.('p-6') && qs(c, 'div.space-y-2')) return false;
-          const bs = navBtnsOf(c);
-          if (bs.length < 2) return false;
-          if (!/^(?:NAV|ASIDE)$/.test(tagU(c)) && bs.length < 3 && !bs.some((b) => S_NAV_KW.test(b.textContent || ''))) return false;
-          navCol = c; navBtns = bs; return true;
-        };
-        for (let cur = panel; cur && cur !== dlg && !navCol; cur = cur.parentElement) {
-          const ks = cur.parentElement?.children || [];
-          for (let k = 0; k < ks.length && ks[k] !== cur; k++) {
-            if (tryNav(ks[k])) { rBranch = cur; break; }
-          }
-        }
-        if (!navCol) for (const c of qa(dlg, 'nav, aside')) if (tryNav(c)) break;
-        const hs = Array.from(qa(rBranch || panel || dlg, 'h2')).filter((h) => !h.hidden && !cl(h, '#ag-cs-settings-sec') && (!navCol || !isDescOf(navCol, h)));
-        const hTxt = normLbl(hs[0]?.textContent);
-        const isSet = Boolean((panel && navCol) || pSec || cards.length || (panel && hs.some((h) => S_NAV_KW.test(h.textContent || '')) && qs(panel, 'div.space-y-2')));
-        if (!isSet) {
-          if (ha(dlg, A_DLG)) ra(dlg, A_DLG);
-          clr(dlg, A_NAV, null); clr(dlg, A_ACT, null); continue;
-        }
-        put(dlg, A_DLG, '1'); if (navCol) put(navCol, A_NAV, '1'); clr(dlg, A_NAV, navCol);
-        let act = null;
-        if (navBtns.length) {
-          const ah = navBtns.filter((b) => {
-            const ac = ga(b, 'aria-current'), ds = ga(b, 'data-state'), da = ga(b, 'data-active');
-            return ((ac && ac !== 'false') || ga(b, 'aria-selected') === 'true' || ga(b, 'aria-pressed') === 'true' || ds === 'active' || ds === 'selected' || (da != null && da !== 'false' && da !== '0') || ga(b, 'data-selected') === 'true');
-          });
-          if (ah.length) act = (ah.length > 1 && hTxt && ah.find((b) => normLbl(b.textContent) === hTxt)) || ah[0];
-          if (!act && hTxt) act = navBtns.find((b) => normLbl(b.textContent) === hTxt) || null;
-          if (!act) {
-            const ch = navBtns.filter((b) => String(b.className || '').split(/\s+/).some((t) => S_ACT_BG.test(t)));
-            if (ch.length) act = ch.length === 1 ? ch[0] : ch.find((b) => String(b.className || '').split(/\s+/).some((t) => S_ACT_BG2.test(t))) || ch[0];
-          }
-          if (!act && hTxt.length >= 2) act = navBtns.find((b) => { const bt = normLbl(b.textContent); return bt.length >= 2 && (hTxt.includes(bt) || bt.includes(hTxt)); }) || null;
-        }
-        if (act) put(act, A_ACT, '1');
-        clr(dlg, A_ACT, act);
+      for (const a of ['data-ag-cs-settings-dlg', 'data-ag-cs-settings-nav', 'data-ag-cs-nav-active']) {
+        qa(d, `[${a}]`).forEach((el) => ra(el, a));
       }
     });
   }
@@ -1411,8 +1317,8 @@ const nav = qs(doc, '[data-testid="sidebar-navigation-items"]');
 if (!nav) return;
 const items = Array.from(nav.children || []).filter((ch) => isElementLike(ch) && !ch.classList?.contains('ag-cs-sb-more-wrap'));
 const cfg = getConfig() || {};
-const on = cfg.sidebarRestyle !== false && cfg.sidebarNavFold === 'on',
-ov = on ? items.slice(1) : [];
+const on = false,
+ov = [];
 const AH = 'data-ag-sb-more-hidden',
 AI = 'data-ag-sb-more-item';
 if (!on || !ov.length) {

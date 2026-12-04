@@ -495,26 +495,11 @@ test('v2.35.0: locked model trigger during running turn locks effort slider, blo
   }
 });
 
-test('v2.35.0: style.css handles locked model/permissions triggers with zero :has() and within 549,500 B Ch1 budget, and host-enhancer ignores locked permissions click', () => {
+test('v2.35.0: streamlined style.css leaves native locked model/permissions triggers untouched with 0 :has() and within Ch1 budget, and host-enhancer ignores locked permissions click', () => {
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
   assert.equal(/:has\(/.test(css), false, 'style.css must maintain 0 :has()');
-  assert.match(
-    css,
-    /& :is\(\[data-testid="model-selector-trigger"\],\[data-testid="permissions-selector-trigger"\]\):is\(:disabled,\[aria-disabled="true"\],\[data-disabled\]:not\(\[data-disabled="false"\]\)\)\{opacity:\.58\s*!important;cursor:not-allowed\s*!important;transform:none\s*!important;?\}/,
-    'style.css must style locked model/permissions triggers with shared merged rule (opacity, not-allowed cursor, transform:none)'
-  );
-  assert.ok(
-    css.includes('&:not(:disabled,[aria-disabled="true"],[data-disabled=""],[data-disabled="true"]):hover{'),
-    'model-selector-trigger hover rule must exclude disabled/locked states'
-  );
-  assert.ok(
-    css.includes('&:not(:disabled,[aria-disabled="true"],[data-disabled=""],[data-disabled="true"]):is(:hover,[aria-expanded="true"]){'),
-    'permissions-selector-trigger hover/expanded rule must exclude disabled/locked states'
-  );
-  assert.ok(
-    css.includes('& [data-testid="permissions-selector-trigger"]:not(:disabled,[aria-disabled="true"],[data-disabled=""],[data-disabled="true"]):is(:hover,[aria-expanded="true"]){'),
-    'light theme permissions-selector-trigger hover rule must exclude disabled/locked states'
-  );
+  assert.equal(css.includes('[data-testid="model-selector-trigger"]'), false, 'Streamlined style.css leaves native model selector trigger untouched');
+  assert.equal(css.includes('[data-testid="permissions-selector-trigger"]'), false, 'Streamlined style.css leaves native permissions trigger untouched');
 
   for (const lang of ['auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de']) {
     const payloadBytes = Buffer.byteLength(cdp.buildInjectExpression({ ...cdp.DEFAULT_CONFIG, language: lang }, { bundleCachePath: '' }), 'utf8');

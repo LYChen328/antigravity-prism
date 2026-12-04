@@ -304,11 +304,7 @@ test('perf guard 7: style.css & omni-client have zero :has(), unscoped ::highlig
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
   assert.equal((css.match(/:has\(/g) || []).length, 0, 'style.css must contain zero :has() selectors (avoid Blink full-subtree RecalcStyle)');
   assert.equal(/[^\x00-\x7F]/.test(css), false, 'style.css must contain zero non-ASCII characters');
-  assert.ok(css.includes('[data-testid="aux-pane-split"][data-ag-cs-aux-dual="1"]'), 'aux-pane-split dual layout must use O(1) data-ag-cs-aux-dual attribute');
-  assert.ok(css.includes('html[data-ag-cs-model-menu="1"] .ag-cs-crab'), 'model menu crab click-through must use O(1) root attribute');
-  assert.ok(css.includes('.agy-overlay[data-ag-cs-model-overlay="1"]'), 'model menu overlay z-index must use O(1) overlay attribute');
-  assert.equal(/^\s*::highlight\(/m.test(css), false, 'style.css must anchor ::highlight() to :root (not universal *)');
-  assert.ok(css.includes(':root::highlight(ag-stream-f0)'), 'style.css must use O(1) :root::highlight() inheritance');
+  assert.equal(/^\s*::highlight\(/m.test(css), false, 'style.css must not contain unscoped ::highlight()');
   assert.equal(css.includes('&,& *,& *::before,& *::after'), false, 'motion=off universal * rule must be mounted on demand only');
   assert.equal(css.includes('*:nth-last-child('), false, 'autoscroll-viewport must not use backward positional *:nth-last-child');
 
@@ -450,11 +446,10 @@ test('perf guard 10: ui-runtime runGuardedMut drains MO records & default bundle
   assert.ok(bytes < 690 * 1024, `Expected default bundle < 690 KiB, got ${bytes}`);
 });
 
-test('perf guard 11: style.css enables offscreen content-visibility, sidebar containment, zero global * wildcards, and runtime flattener compiles nested/:is() rules', () => {
+test('perf guard 11: style.css avoids content-visibility:auto & global * wildcards, and runtime flattener compiles nested/:is() rules', () => {
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  assert.ok(css.includes('content-visibility:auto'), 'style.css must apply content-visibility:auto to offscreen expanded bodies/turns');
-  assert.ok(css.includes('contain-intrinsic-size:auto 26px'), 'style.css must apply step-level content-visibility:auto to expanded tool-group step rows');
-  assert.ok(css.includes('[data-testid="sidebar-split"]>div:first-child{contain:style;'), 'sidebar container must isolate style via contain:style without trapping position:fixed descendants');
+  assert.equal(css.includes('content-visibility:auto'), false, 'Streamlined style.css must avoid content-visibility:auto');
+  assert.equal(css.includes('[data-testid="sidebar-split"]'), false, 'Streamlined style.css leaves native sidebar untouched');
   assert.equal(/html\[[^\]]+\]\s*&/.test(css), false, 'style.css must not use html[...] & self-nesting that produces duplicate html prefixes');
   assert.equal(/:is\([^)]*::(?:before|after)/.test(css), false, 'style.css must not place ::before/::after pseudo-elements inside :is(...)');
   assert.equal(css.includes('.divide-y>*+*'), false, 'must not use global *+* universal selector');
@@ -950,11 +945,11 @@ test('perf guard 16: smooth-caret avoids sel.isCollapsed forced layout, prism-ri
   rimCtl.onPointerMove({ clientX: 45, clientY: 160 });
   assert.equal(rafScheduled, 1, 'far-idle sidebar pointer moves must schedule 0 rAFs once canvases are cleared');
 
-  // 3) style.css, stream-choreography, and ui-runtime all exclude ephemeral [data-hover-card-popup]
+  // 3) style.css leaves native hover cards untouched, while stream-choreography and ui-runtime exclude [data-hover-card-popup]
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
   const uiSrc = fs.readFileSync(path.join(ROOT, 'ui-runtime.js'), 'utf8');
   const scSrc = fs.readFileSync(path.join(ROOT, 'stream-choreography.js'), 'utf8');
-  assert.ok(css.includes('.agy-overlay:not([data-hover-card-popup])'), 'style.css must exclude hover cards from ag-cs-lens-in animation');
+  assert.equal(css.includes('[data-hover-card-popup]'), false, 'Streamlined style.css leaves native hover cards untouched');
   assert.ok(scSrc.includes("ha(ov, 'data-hover-card-popup')"), 'stream-choreography must skip hover cards in measureNewLensOverlays');
   assert.ok(uiSrc.includes("'data-hover-card-popup'"), 'ui-runtime must short-circuit hover cards in classifyDirtySubtree');
 });
@@ -1217,32 +1212,11 @@ test('perf guard 20: Host Turbo alert.css dedup+restore, async img, hidden sidec
   const pvBytes = fs.statSync(path.join(ROOT, 'pulse-vial-bridge.js')).size;
   assert.ok(pvBytes < 31000, `pulse-vial-bridge.js must stay < 31000 B, got ${pvBytes} B`);
 
-  // 2) CSS guards (T2/T3/T4/T5): hidden dot animation:none, valid blur pause (no pseudo-elements inside :is()), iframe contain:strict, safe pre/table contain
+  // 2) CSS guards: iframe contain:strict and performance-mode backdrop-filter suppression without native spinner/win-blur freeze
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  assert.ok(
-    css.includes('[data-agent-state-dot]:nth-child(n+2){display:none !important;animation:none !important;}'),
-    'Hidden status spinner dots must clear native animation'
-  );
   assert.ok(css.includes('iframe[src^="plugin://"]{contain:strict;'), 'plugin:// sidecar iframes must have contain:strict');
-  assert.match(
-    css,
-    /pre:not\(\[data-ag-cs-rich-pre="1"\]\),pre>div:is\(\.border,\.bg-muted\)>div:nth-child\(2\),\.agy-md-table\.md-table-frame,table:not\(\.md-table-el\)\)\{contain:layout style;?\}/,
-    'Read-only code bodies and Markdown tables must have safe contain:layout style without contain:paint'
-  );
-  const blurRuleMatch = css.match(/html\[data-ag-cs-style\]:is\(\[data-ag-cs-win-blur="1"\],\[data-ag-pp-open="1"\]\):is\(\[data-ag-cs-perf-mode="performance"\],\[data-ag-cs-perf-mode="eco"\]\)\{[^\n]+\}/);
-  assert.ok(blurRuleMatch, 'style.css must define performance/eco-scoped window-blur & pp-open animation pause rule');
-  assert.ok(
-    blurRuleMatch[0].includes(':is([data-ag-cs-win-blur="1"],[data-ag-pp-open="1"]):is([data-ag-cs-perf-mode="performance"],[data-ag-cs-perf-mode="eco"])'),
-    'Window-blur & periodic-picker animation pause must be scoped strictly to performance/eco modes so default mode stays alive'
-  );
-  assert.ok(
-    blurRuleMatch[0].includes('animation-play-state:paused !important;') &&
-      blurRuleMatch[0].includes('[data-testid="status-loading-spinner"]::before') &&
-      blurRuleMatch[0].includes('.shimmer-text-mask') &&
-      blurRuleMatch[0].includes('.shimmer-text-content'),
-    'Performance/eco window-blur rule must pause spinner, dot, and shimmer animations'
-  );
-  assert.equal(/:is\([^)]*::(?:before|after)/.test(blurRuleMatch[0]), false, 'Pseudo-elements must never be placed inside :is()');
+  assert.ok(css.includes('[data-ag-cs-perf-mode="performance"]'), 'style.css must keep performance mode blur suppression');
+  assert.equal(/:is\([^)]*::(?:before|after)/.test(css), false, 'Pseudo-elements must never be placed inside :is()');
 
   // 3) Live runtime test for T1 (alert.css dedup + lossless restore without removing React nodes), T2 (async img), and T5 (1.2s blur / 0ms focus wake)
   const uiSrc = fs.readFileSync(path.join(ROOT, 'ui-runtime.js'), 'utf8');
@@ -1634,12 +1608,9 @@ test('perf guard 21: Issues #2/#3/#5/#7/#8 + PR #6 + #35 queued-message 3-gears 
   const uiMainFactory = require(path.join(ROOT, 'ui-runtime.js'));
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
 
-  // 1) CSS & REMOVE_EXPRESSION hygiene: 0 :has(), 0 non-ASCII, smooth GPU animations, perf/off backdrop-filter:none, fold-body contain:layout style, Issue #8 scrollbar fix
+  // 1) CSS & REMOVE_EXPRESSION hygiene: 0 :has(), 0 non-ASCII, perf/off backdrop-filter:none, fold-body contain:layout style, Issue #8 scrollbar fix
   assert.equal((css.match(/:has\(/g) || []).length, 0, 'style.css must contain zero :has() selectors');
   assert.equal(/[^\x00-\x7F]/.test(css), false, 'style.css must contain zero non-ASCII characters');
-  assert.ok(css.includes('ag-cs-spark-orbit 2.4s ease-in-out infinite'), 'W7: spark orbit must use smooth ease-in-out');
-  assert.ok(css.includes('ag-cs-orbit-spin 2.4s linear infinite'), 'W7: spinner orbit must use smooth linear');
-  assert.ok(css.includes('ag-cs-comet-tip 1.1s ease-in-out infinite'), 'W7: streaming comet tip must use smooth ease-in-out');
   assert.ok(
     /html\[data-ag-cs-style\]:not\(#_\):is\(\[data-ag-cs-perf-mode="performance"\],\[data-ag-cs-motion="off"\][^\n]*backdrop-filter:none\s*!important/.test(css),
     'W7: performance & motion=off must disable backdrop-filter on overlays without transient scroll/stream flicker'
@@ -1648,11 +1619,6 @@ test('perf guard 21: Issues #2/#3/#5/#7/#8 + PR #6 + #35 queued-message 3-gears 
     css.includes('& .ag-cs-settings-fold-body{display:none;') && /contain:layout style;?\}/.test(css),
     'Issue #3: .ag-cs-settings-fold-body must use display:none + contain:layout style instead of max-height transition'
   );
-  assert.ok(
-    css.includes('& div[role="dialog"]:not(.agy-overlay){animation:ag-cs-subtle-in'),
-    'Issue #3: plain dialogs must use lightweight ag-cs-subtle-in'
-  );
-  assert.equal(css.includes(',[data-testid="autoscroll-viewport"],'), false, 'Issue #8: scrollbar rule must exclude autoscroll-viewport');
   assert.equal(css.includes('scrollbar-width:thin'), false, 'Issue #8: scrollbar rule must omit scrollbar-width:thin so ::-webkit-scrollbar stays active on Windows');
   for (const attr of ['data-ag-cs-model-menu', 'data-ag-cs-aux-dual', 'data-ag-cs-model-overlay']) {
     assert.ok(cdp.REMOVE_EXPRESSION.includes(attr) || cdp.REMOVE_EXPRESSION.includes(attr.replace('data-ag-cs-', '')), `REMOVE_EXPRESSION must clean ${attr}`);
@@ -1949,7 +1915,7 @@ test('perf guard 21: Issues #2/#3/#5/#7/#8 + PR #6 + #35 queued-message 3-gears 
   assert.equal(qDel.hasAttribute('data-ag-cs-icon-injected'), false, 'Queued message Delete button must NOT turn into settings-gear');
   assert.equal(qSend.hasAttribute('data-ag-cs-icon-injected'), false, 'Queued message Send button must NOT turn into settings-gear');
   assert.equal(extZhBtn.hasAttribute('data-ag-cs-icon-injected'), false, 'External zh switcher must be skipped');
-  assert.equal(realSetBtn.getAttribute('data-ag-cs-icon-injected'), 'settings-gear', 'Genuine settings button must still receive settings-gear');
+  assert.equal(realSetBtn.hasAttribute('data-ag-cs-icon-injected'), false, 'Streamlined ui-runtime leaves native settings button icon untouched');
 
   // Verify Issue #7: clicking a setting button triggers ZERO iconFullRuns and <= 2 Read-then-Write rect reads (not 238x)
   const fullRunsBefore = api.getState().perf.iconFullRuns;

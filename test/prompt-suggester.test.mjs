@@ -514,14 +514,11 @@ test('Channel 1 stays strictly < 550,000 B and Channel 11 suggester sources obey
   const daemonActions = Array.from(allowMatch[1].matchAll(/'([^']+)'/g), (m) => m[1]).sort();
   assert.deepEqual(daemonActions, Array.from(ALLOWED_SUGGESTER_ACTIONS).sort());
 
-  // 确认 settings-panel.js 在 Beta 分组中挂载 prism-suggester-slot，且 Channel 9 按需加载包含 __prismMountSg 兜底
+  // 确认 streamlined settings-panel.js 已移除 Beta 分组与 sgSlot 挂载，且 Channel 9 按需加载保留 __prismMountSg 钩子
   const panelSrc = fs.readFileSync(path.join(ROOT_DIR, 'settings-panel.js'), 'utf8');
-  assert.ok(
-    /if\s*\(grp\.id\s*===\s*'beta'\)\s*\{\s*sgSlot\s*=/.test(panelSrc),
-    'prism-suggester-slot must be mounted inside the Beta settings group'
-  );
+  assert.equal(/if\s*\(grp\.id\s*===\s*'beta'\)/.test(panelSrc), false, 'Streamlined settings-panel.js removes Beta group');
   const ch9 = cdp.buildSettingsChannelExpression();
-  assert.ok(ch9.includes('__prismMountSg'), 'Channel 9 buildSettingsChannelExpression must call __prismMountSg fallback');
+  assert.ok(ch9.includes('__prismMountSg'), 'Channel 9 buildSettingsChannelExpression retains __prismMountSg hook');
 });
 
 test('Fail-Closed: sanitizeSuggesterConfig({}) and empty/corrupt disk config strictly default to enabled: false', async () => {

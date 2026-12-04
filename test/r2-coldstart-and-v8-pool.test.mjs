@@ -100,8 +100,8 @@ test('R2 Task 2: Ch8 periodicPicker <2KB stub prewarms/intercepts, upgrades via 
   assert.equal(cdp.buildPeriodicPickerStubExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'off' }), '');
   assert.equal(cdp.buildPeriodicPickerStubExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: false }), '');
 
-  const stubExpr = cdp.buildPeriodicPickerStubExpression(cdp.DEFAULT_CONFIG, { noDiskCache: true });
-  const fullExpr = cdp.buildPeriodicPickerExpression(cdp.DEFAULT_CONFIG, { noDiskCache: true });
+  const stubExpr = cdp.buildPeriodicPickerStubExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'on' }, { noDiskCache: true });
+  const fullExpr = cdp.buildPeriodicPickerExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'on' }, { noDiskCache: true });
   assert.ok(stubExpr.length > 0 && stubExpr.length < 10000, `Stub wrapper expr should be lightweight (got ${stubExpr.length})`);
   assert.ok(fullExpr.length > stubExpr.length * 50, 'Full Ch8 bundle must remain offloaded from boot stub');
 
@@ -214,6 +214,15 @@ test('R2 Task 2: Ch8 periodicPicker <2KB stub prewarms/intercepts, upgrades via 
     },
   };
   const daemon = new PrismDaemon({ rootDir: ROOT, bundleCachePath: false, silent: true, enableAutoUpdateTimer: false, enableStorageGuardTimer: false });
+  const origGetCdp = daemon.channelOrchestrator.getCdp.bind(daemon.channelOrchestrator);
+  daemon.channelOrchestrator.getCdp = () => {
+    const base = origGetCdp();
+    return {
+      ...base,
+      readConfig: () => ({ ...base.DEFAULT_CONFIG, periodicModelPicker: 'on' }),
+    };
+  };
+  daemon._isPeriodicPickerEnabled = () => true;
   daemon.periodicPickerExpr = stubExpr;
   await daemon.handleBindingCall(fakeEntry, {
     name: cdp.SETTING_BINDING,
@@ -264,6 +273,11 @@ test('R2 Task 3: compile cache hook, sharded .bundle-cache/ + legacy cleanup, fa
     });
     assert.equal(installRes.ok, true);
 
+    const cfgPath = path.join(pluginDir, 'config.json');
+    const seededCfg = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : { ...cdp.DEFAULT_CONFIG };
+    seededCfg.periodicModelPicker = 'on';
+    fs.writeFileSync(cfgPath, `${JSON.stringify(seededCfg, null, 2)}\n`, 'utf8');
+
     const shardDir = path.join(pluginDir, '.bundle-cache');
     const legacyFile = path.join(pluginDir, '.bundle-cache.json');
     fs.writeFileSync(legacyFile, '{"legacy":true}\n', 'utf8');
@@ -289,7 +303,7 @@ test('R2 Task 3: compile cache hook, sharded .bundle-cache/ + legacy cleanup, fa
     for (let i = 0; i < 3; i++) {
       const cdpFresh = loadFreshCdp(path.join(pluginDir, 'cdp.js'));
       const t0 = performance.now();
-      lastHitExpr = cdpFresh.buildInjectExpression(cdpFresh.DEFAULT_CONFIG, { cachePath: shardDir });
+      lastHitExpr = cdpFresh.buildInjectExpression({ ...cdpFresh.DEFAULT_CONFIG, periodicModelPicker: 'on' }, { cachePath: shardDir });
       hitSamples.push(performance.now() - t0);
       lastSt = cdpFresh.getBundleCacheStats();
       assert.equal(lastHitExpr, coldExpr);
@@ -308,7 +322,7 @@ test('R2 Task 3: compile cache hook, sharded .bundle-cache/ + legacy cleanup, fa
     const ch1Obj = JSON.parse(fs.readFileSync(ch1File, 'utf8'));
     fs.writeFileSync(ch1File, JSON.stringify({ ...ch1Obj, sourceHash: '0'.repeat(64) }), 'utf8');
     const cdpTamper = loadFreshCdp(path.join(pluginDir, 'cdp.js'));
-    const healedExpr = cdpTamper.buildInjectExpression(cdpTamper.DEFAULT_CONFIG, { cachePath: shardDir });
+    const healedExpr = cdpTamper.buildInjectExpression({ ...cdpTamper.DEFAULT_CONFIG, periodicModelPicker: 'on' }, { cachePath: shardDir });
     assert.equal(healedExpr, coldExpr);
     assert.equal(cdpTamper.getBundleCacheStats().diskHits, 0);
     assert.equal(cdpTamper.getBundleCacheStats().diskMisses, 1);
@@ -323,7 +337,7 @@ test('R2 Task 3: compile cache hook, sharded .bundle-cache/ + legacy cleanup, fa
     fs.utimesSync(stylePath, origStat.atime, origStat.mtime);
 
     const cdpAfterEdit = loadFreshCdp(path.join(pluginDir, 'cdp.js'));
-    const exprAfterEdit = cdpAfterEdit.buildInjectExpression(cdpAfterEdit.DEFAULT_CONFIG, { cachePath: shardDir });
+    const exprAfterEdit = cdpAfterEdit.buildInjectExpression({ ...cdpAfterEdit.DEFAULT_CONFIG, periodicModelPicker: 'on' }, { cachePath: shardDir });
     assert.notEqual(exprAfterEdit, coldExpr, '1-byte same-mtime edit must invalidate fast-stat cache via SHA-256 fallback');
     assert.equal(cdpAfterEdit.getBundleCacheStats().diskHits, 0);
     assert.equal(cdpAfterEdit.getBundleCacheStats().diskFastStatHits, 0);

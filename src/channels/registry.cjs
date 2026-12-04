@@ -323,7 +323,7 @@ const CHANNEL_STATIC_SPECS = Object.freeze([
     ],
     defaultShouldEnable: (cfg) => {
       const raw = cfg?.effortSliderModule !== undefined ? cfg.effortSliderModule : cfg?.effortSlider;
-      return raw !== 'off' && raw !== false;
+      return raw === 'on' || raw === true;
     },
     cfgSig: (cfg) => {
       const raw = cfg?.effortSliderModule !== undefined ? cfg.effortSliderModule : cfg?.effortSlider;

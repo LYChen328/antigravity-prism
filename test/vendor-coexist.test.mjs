@@ -473,7 +473,7 @@ test('vendor/pulse-dashboard/inline-fallback.js politely yields to external Puls
   for (let i = 0; i < 20; i++) {
     await new Promise((r) => setTimeout(r, 30));
     const el = envSolo.doc.getElementById('ag-prism-pulse-bar');
-    if (el && el.shadowRoot && el.shadowRoot.getElementById('context-percent')?.textContent === '25%') break;
+    if (el && el.shadowRoot && el.shadowRoot.getElementById('tps')?.textContent === '68.4') break;
   }
   assert.equal(ctlSolo.getState().mountedFallback, true);
 
@@ -486,21 +486,23 @@ test('vendor/pulse-dashboard/inline-fallback.js politely yields to external Puls
 
   const nativeIds = [
     'context-card',
-    'context-ring',
-    'context-percent',
     'context-summary',
     'context-tokens',
     'context-track',
     'context-fill',
     'context-model',
     'tps',
+    'cache-rate',
     'ttft',
     'latest-rate',
   ];
   for (const id of nativeIds) {
     assert.ok(barEl.shadowRoot.getElementById(id), `Expected native ID #${id} in fallback ShadowRoot`);
   }
-  assert.equal(barEl.shadowRoot.getElementById('context-percent').textContent, '25%');
+  for (const removedId of ['context-ring', 'context-percent', 'five-balance', 'week-balance', 'cache-total']) {
+    assert.equal(barEl.shadowRoot.getElementById(removedId), null, `Composer bar must omit #${removedId}`);
+  }
+  assert.ok(barEl.shadowRoot.getElementById('context-summary').textContent.startsWith('25%'));
   assert.equal(barEl.shadowRoot.getElementById('tps').textContent, '68.4');
 
   envSolo.win.__agPulseRuntimeOwner = 'late-arriving-external-pulse';

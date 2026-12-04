@@ -2429,12 +2429,7 @@ test('Octopath HD-2D 16:9 Mascot Casting Stage sub-panel: Ch9 fallback when masc
     const stageApi = sec.__agMascotStageApi;
 
     const mascotRow = panel.querySelector('[data-ag-cs-row="mascot"]');
-    assert.ok(mascotRow, 'Mascot settings row must render');
-    const presetBtns = mascotRow.querySelectorAll('button[data-ag-cs-key="mascot"]');
-    assert.equal(presetBtns.length, 4, 'Mascot row must present 4 quick preset buttons');
-    const openStageBtn = mascotRow.querySelector('button[data-ag-mascot-stage-open="1"]');
-    assert.ok(openStageBtn, 'Mascot row must render Open Casting Stage button');
-    assert.equal(openStageBtn.children[0]?.children?.[0]?.tagName, 'SVG', 'Stage entry button must render built-in SVG spotlight icon (no emoji)');
+    assert.equal(mascotRow, null, 'Streamlined settings UI omits mascot row while keeping Casting Stage API');
 
     // Before opening stage: 0 CPU / 0 VRAM invariant
     assert.equal(stageApi.isOpen(), false);
@@ -2442,8 +2437,8 @@ test('Octopath HD-2D 16:9 Mascot Casting Stage sub-panel: Ch9 fallback when masc
     assert.equal(stageApi.canvas.height, 0, 'Closed stage canvas height must be 0 (0 VRAM)');
     assert.equal(metrics.rafCalls, 0, 'Closed stage must schedule 0 rAF ticks');
 
-    // Open stage while mascot='off' and Ch10 absent -> rejects fake 2D Mock as WebGL2 and renders 16:9 2.5D fallback
-    openStageBtn.click();
+    // Open stage via stageApi.open() while mascot='off' and Ch10 absent -> renders 16:9 2.5D fallback
+    stageApi.open();
     assert.equal(stageApi.isOpen(), true);
     assert.equal(stageApi.getBackend(), 'canvas2d', 'Mock 2D Canvas must never fool WebGL2 probe');
     assert.equal(stageApi.canvas.style.aspectRatio, '16 / 9', 'Stage canvas must use 16:9 cinematic aspect ratio');
@@ -2532,7 +2527,7 @@ test('Octopath HD-2D 16:9 Mascot Casting Stage sub-panel: Ch9 fallback when masc
     assert.ok(stageApi.canvas.width > 0 && stageApi.canvas.height > 0);
     assert.ok(metrics.activeRafIds.size >= 1);
 
-    // Press Escape -> exits stage, cancels rAF, reclaims 0x0 VRAM, restores main settings with synced summary
+    // Press Escape -> exits stage, cancels rAF, reclaims 0x0 VRAM, restores main settings
     const cancelsBeforeEsc = metrics.cancelRafCalls;
     doc.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {}, stopPropagation() {} });
     assert.equal(stageApi.isOpen(), false);
@@ -2541,23 +2536,17 @@ test('Octopath HD-2D 16:9 Mascot Casting Stage sub-panel: Ch9 fallback when masc
     assert.equal(metrics.activeRafIds.size, 0);
     assert.equal(stageApi.canvas.width, 0, 'Closing stage must reclaim canvas width to 0');
     assert.equal(stageApi.canvas.height, 0, 'Closing stage must reclaim canvas height to 0');
-    assert.equal(mascotRow.querySelector('[data-ag-mascot-summary-count]').getAttribute('data-total'), '4');
 
     // Re-open & exit via Back button also cleanly reclaims VRAM
-    openStageBtn.click();
+    stageApi.open();
     assert.equal(stageApi.isOpen(), true);
     stageView.querySelector('button[data-ag-mascot-stage-back="1"]').click();
     assert.equal(stageApi.isOpen(), false);
     assert.equal(stageApi.canvas.width, 0);
     assert.equal(metrics.activeRafIds.size, 0);
 
-    // Scene preset 'eco' in main settings resets mascot to 'off' and syncs summary bar to 0/4
-    const ecoBtn = panel.querySelector('button[data-ag-cs-preset="eco"]');
-    assert.ok(ecoBtn, 'Eco scene preset button must exist');
-    ecoBtn.click();
-    assert.equal(state.mascot, 'off');
-    assert.equal(mascotRow.querySelector('[data-ag-mascot-summary-count]').getAttribute('data-total'), '0');
-    assert.equal(presetBtns.find((b) => b.getAttribute('data-ag-cs-val') === '"off"').getAttribute('aria-pressed'), 'true');
+    // Scene presets row is removed from streamlined settings
+    assert.equal(panel.querySelector('button[data-ag-cs-preset="eco"]'), null, 'Streamlined settings removes scene presets');
   } finally {
     if (prevArt === undefined) delete globalThis.__agPrismMascotArt;
     else globalThis.__agPrismMascotArt = prevArt;
@@ -2805,8 +2794,8 @@ test('Mascot Casting Stage under prefers-reduced-motion: detaching dialog immedi
 
     const sec = doc.getElementById(sp.SETTINGS_SEC_ID);
     const stageApi = sec.__agMascotStageApi;
-    const openStageBtn = panel.querySelector('button[data-ag-mascot-stage-open="1"]');
-    openStageBtn.click();
+    assert.equal(panel.querySelector('[data-ag-cs-row="mascot"]'), null, 'Streamlined settings omits mascot row');
+    stageApi.open();
 
     assert.equal(stageApi.isOpen(), true);
     assert.equal(stageApi.getActiveRafId(), 0, 'reducedMotion stage must not schedule continuous rAF loop');
@@ -2839,10 +2828,7 @@ test('PR #51 queued-messages-card roof-perch: zero bottom gap, interactive roof 
   const cdp = require('../cdp.js');
 
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  assert.ok(
-    css.includes('& [data-ag-cs-crab-anchor="queued"]{position:relative !important;overflow:visible !important;}'),
-    'style.css must enforce relative+visible positioning on [data-ag-cs-crab-anchor="queued"]'
-  );
+  assert.equal(css.includes('[data-ag-cs-crab-anchor="queued"]'), false, 'Streamlined style.css omits mascot anchor override');
 
   const events = [];
   let tracking = false;
@@ -3082,26 +3068,14 @@ test('PR #51 queued-messages-card roof-perch: zero bottom gap, interactive roof 
   }
 });
 
-test('subtle motion [role="button"] rules exclude .ag-v2-mascot-actor and [data-no-press-spring="1"] so transform positioning is preserved on hover/active', () => {
+test('streamlined style.css omits mascot subtle [role="button"] transform overrides', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const { fileURLToPath } = require('node:url');
   const cssPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'style.css');
   const css = fs.readFileSync(cssPath, 'utf8');
-  const subtleStart = css.indexOf('&[data-ag-cs-motion="subtle"]{');
-  assert.ok(subtleStart >= 0, 'style.css must define &[data-ag-cs-motion="subtle"]');
-  const subtleEnd = css.indexOf('\n}', subtleStart);
-  assert.ok(subtleEnd > subtleStart, 'subtle motion block must close cleanly');
-  const subtleBlock = css.slice(subtleStart, subtleEnd);
-
-  const lines = subtleBlock.split('\n').filter((line) => line.includes('[role="button"]'));
-  assert.equal(lines.length, 2, 'expected transition override and :hover/:active transform:none rules for [role="button"] in subtle block');
-  for (const line of lines) {
-    assert.ok(
-      line.includes('[role="button"]:not(.ag-v2-mascot-actor):not([data-no-press-spring="1"])'),
-      `subtle rule must exclude mascot actors so inline translate3d is never clobbered: ${line}`
-    );
-  }
+  assert.equal(css.includes('.ag-v2-mascot-actor'), false, 'Streamlined style.css omits mascot actor CSS');
+  assert.ok(css.includes('html[data-ag-cs-style][data-ag-cs-motion="subtle"]'), 'style.css preserves subtle motion tokens');
 });
 
 test('Issue #109 (PR #111): whale and cat keep eyes closed (loafShut) without 400ms blinking during loaf and sleep', () => {
@@ -3223,8 +3197,5 @@ test('peek 探头姿态深度（PEEK_Y=7）与输入框顶边裁切保护（不�
   }
 
   const css = require('node:fs').readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-  const peekLine = css.split('\n').find((l) => l.startsWith('.ag-cs-crab[data-ag-mascot-peek="1"],')) || '';
-  assert.ok(peekLine.includes('z-index:8 !important;'), 'peek 规则必须保留 z-index:8 !important');
-  assert.ok(peekLine.includes('pointer-events:none !important;'), 'peek 规则必须保留 pointer-events:none !important');
-  assert.ok(peekLine.includes('clip-path:inset(-48px -24px 8px -24px)!important;'), 'peek 规则必须通过底部 clip-path 裁切防止压过输入框顶边穿帮');
+  assert.equal(css.includes('[data-ag-mascot-peek="1"]'), false, 'Streamlined style.css omits mascot peek CSS');
 });

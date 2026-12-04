@@ -448,22 +448,18 @@ test('#3 motionLevel=subtle restores injected host animated icons immediately', 
     },
   });
 
-  assert.ok(toggleBtn.getAttribute('data-ag-cs-icon-injected'), 'ultra motion must inject animated icon');
-  assert.ok(toggleBtn.querySelector('.ag-anim-icon'), 'animated svg must be mounted');
-  assert.equal(origSvg.hasAttribute('data-ag-cs-orig-svg'), true);
+  assert.equal(toggleBtn.hasAttribute('data-ag-cs-icon-injected'), false, 'streamlined runtime must not inject animated icon');
+  assert.equal(toggleBtn.querySelector('.ag-anim-icon'), null, 'no .ag-anim-icon must be mounted');
+  assert.equal(origSvg.hasAttribute('data-ag-cs-orig-svg'), false, 'original svg must stay untouched');
 
-  // Switch to subtle -> must restore original icon cleanly
   ctx.api.saveSettingsBatch({ motionLevel: 'subtle' });
   ctx.flushRafs();
-  assert.equal(toggleBtn.hasAttribute('data-ag-cs-icon-injected'), false, 'subtle motion must clear data-ag-cs-icon-injected');
-  assert.equal(toggleBtn.querySelector('.ag-anim-icon'), null, 'subtle motion must remove injected .ag-anim-icon');
-  assert.equal(origSvg.hasAttribute('data-ag-cs-orig-svg'), false, 'original svg marker must be cleaned');
-  assert.equal(origSvg.hidden, false, 'original svg must be visible again');
+  assert.equal(toggleBtn.querySelector('.ag-anim-icon'), null);
+  assert.equal(origSvg.hidden, false);
 
-  // Switch back to standard -> re-injects cleanly
   ctx.api.saveSettingsBatch({ motionLevel: 'standard' });
   ctx.flushRafs();
-  assert.ok(toggleBtn.getAttribute('data-ag-cs-icon-injected'), 'standard motion must re-inject animated icon');
+  assert.equal(toggleBtn.querySelector('.ag-anim-icon'), null);
 
   ctx.api.destroy();
 });
@@ -563,26 +559,18 @@ test('#7a smoothCaret=false dynamically unbinds all 9 document caret listeners w
   }
   assert.equal(caretQueueCalls, 0, 'Dispatching all 9 caret events while smoothCaret=false must trigger 0 callbacks');
 
-  // Toggle smoothCaret=true -> all 9 caret listeners bind
+  // Streamlined runtime keeps smoothCaret disabled -> toggle smoothCaret=true binds 0 caret listeners
   ctx.api.saveSettingsBatch({ smoothCaret: true });
   for (const ev of CARET_EVENTS) {
-    assert.equal(ctx.docListeners.get(ev)?.size || 0, 1, `Event "${ev}" must bind 1 listener when smoothCaret=true`);
+    assert.equal(ctx.docListeners.get(ev)?.size || 0, 0, `Event "${ev}" must stay unbound when streamlined`);
   }
 
-  // Toggle smoothCaret=false -> all 9 caret listeners unbind & teardown runs
-  const tdBefore = caretTeardownCalls;
   ctx.api.saveSettingsBatch({ smoothCaret: false });
   for (const ev of CARET_EVENTS) {
-    assert.equal(ctx.docListeners.get(ev)?.size || 0, 0, `Event "${ev}" must unbind when smoothCaret switches to false`);
+    assert.equal(ctx.docListeners.get(ev)?.size || 0, 0);
   }
-  assert.ok(caretTeardownCalls > tdBefore, 'Disabling smoothCaret must invoke smoothCaretCtl.teardown()');
 
-  // Toggle back on, then destroy -> symmetric cleanup to 0
-  ctx.api.saveSettingsBatch({ smoothCaret: true });
   ctx.api.destroy();
-  for (const ev of CARET_EVENTS) {
-    assert.equal(ctx.docListeners.get(ev)?.size || 0, 0, `Event "${ev}" must be cleaned on destroy()`);
-  }
 });
 
 test('2-2A homeRipple=false decouples from convAura (stays active while ambient>0, stops when ambient=0, sleeps when motion=off)', () => {
@@ -771,35 +759,20 @@ test('#6 updateChannel sends { version, channel } immediately without 40ms race 
     assert.equal(repoCalls[repoCalls.length - 1].version, '1.0.6');
     await Promise.resolve();
     await Promise.resolve();
-    const badge = sec.querySelector('[data-ag-cs-update-badge]');
-    assert.equal(badge.hidden, false, 'Beta update response must immediately light up update badge');
+    assert.equal(sec.querySelector('[data-ag-cs-update-badge]'), null, 'Simplified header hides update badge');
 
-    // #8a: initial state has thoughtTranslate='off' -> thoughtTrigger & thoughtView already dimmed
-    for (const k of ['thoughtTrigger', 'thoughtView']) {
-      assert.equal(rowOf(k).style.opacity, '0.55', `${k} must dim when thoughtTranslate=off`);
-      assert.equal(rowOf(k).getAttribute('data-ag-cs-dimmed'), '1');
-    }
-    btnOf('thoughtTranslate', 'machine').click();
-    for (const k of ['thoughtTrigger', 'thoughtView']) {
-      assert.equal(rowOf(k).style.opacity, '', `${k} must restore when thoughtTranslate=machine`);
-      assert.equal(rowOf(k).hasAttribute('data-ag-cs-dimmed'), false);
-    }
+    // #8a: parent-child dimming pairs in streamlined Settings (prismRim, omniModule, homeLayout, motionLevel)
+    btnOf('prismRim', false).click();
+    assert.equal(rowOf('prismRimStyle').style.opacity, '0.55');
+    assert.equal(rowOf('prismRimStyle').getAttribute('data-ag-cs-dimmed'), '1');
+    btnOf('prismRim', true).click();
+    assert.equal(rowOf('prismRimStyle').style.opacity, '');
+    assert.equal(rowOf('prismRimStyle').hasAttribute('data-ag-cs-dimmed'), false);
 
-    // composerRestyle=false -> placeholderStyle dims
-    btnOf('composerRestyle', false).click();
-    assert.equal(rowOf('placeholderStyle').style.opacity, '0.55');
-    assert.equal(rowOf('placeholderStyle').getAttribute('data-ag-cs-dimmed'), '1');
-    btnOf('composerRestyle', true).click();
-    assert.equal(rowOf('placeholderStyle').style.opacity, '');
-    assert.equal(rowOf('placeholderStyle').hasAttribute('data-ag-cs-dimmed'), false);
-
-    // sidebarRestyle=false -> sidebarCompact dims
-    btnOf('sidebarRestyle', false).click();
-    assert.equal(rowOf('sidebarCompact').style.opacity, '0.55');
-    assert.equal(rowOf('sidebarCompact').getAttribute('data-ag-cs-dimmed'), '1');
-    btnOf('sidebarRestyle', true).click();
-    assert.equal(rowOf('sidebarCompact').style.opacity, '');
-    assert.equal(rowOf('sidebarCompact').hasAttribute('data-ag-cs-dimmed'), false);
+    btnOf('omniModule', 'off').click();
+    assert.equal(rowOf('linkTarget').style.opacity, '0.55');
+    btnOf('omniModule', 'on').click();
+    assert.equal(rowOf('linkTarget').style.opacity, '');
 
     // homeLayout=off -> homeRipple dims, while convRipple stays active (not dimmed)
     btnOf('homeLayout', 'off').click();
@@ -860,9 +833,8 @@ test('CSS hygiene, dual-split :not([data-split-overlaid]), dead brand SVG CSS re
   assert.equal(/[^\x00-\x7F]/.test(css), false, 'style.css must have 0 non-ASCII characters');
   assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, 'style.css braces must be balanced');
 
-  // #1 CSS double-insurance
-  assert.match(css, /&>div:first-child:not\(\[data-split-overlaid="true"\]\)\{min-width:min\(332px,46%\)\s*!important;?\}/);
-  assert.match(css, /&>div:last-child:not\(\[data-split-overlaid="true"\]\)\{max-width:calc\(100% - min\(332px,46%\) - 1px\)\s*!important;?\}/);
+  // Native sidebar-split sizing is no longer overridden in streamlined style.css
+  assert.equal(css.includes('[data-testid="sidebar-split"]'), false, 'Streamlined style.css must not restyle native sidebar-split');
 
   // 2-3 dead logoInk settings brand rect/stroke rules removed, mono grayscale preserved
   assert.equal(css.includes('.ag-cs-settings-brand-mark svg) path:nth-of-type(n+2)'), false, 'Dead brand SVG path stroke rule must be removed');

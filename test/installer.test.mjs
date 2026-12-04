@@ -421,8 +421,8 @@ test('installer manifest validators match inject.js, cdp.js, and config.example.
   assert.equal(cdp.DEFAULT_CONFIG.palette, 'obsidian');
   assert.equal(cdp.DEFAULT_CONFIG.lightPreset, 'crystal');
   assert.equal(cdp.DEFAULT_CONFIG.motionLevel, 'ultra');
-  assert.equal(cdp.DEFAULT_CONFIG.telemetryModule, 'auto');
-  assert.equal(cdp.DEFAULT_CONFIG.effortSliderModule, 'auto');
+  assert.equal(cdp.DEFAULT_CONFIG.telemetryModule, 'off');
+  assert.equal(cdp.DEFAULT_CONFIG.effortSliderModule, 'off');
 
   assert.deepEqual(VALIDATORS.palette, ['host', 'obsidian', 'warm', 'claude']);
   assert.deepEqual(VALIDATORS.lightPreset, ['crystal', 'alabaster']);
@@ -433,8 +433,8 @@ test('installer manifest validators match inject.js, cdp.js, and config.example.
   assert.equal(exampleCfg.palette, 'obsidian');
   assert.equal(exampleCfg.lightPreset, 'crystal');
   assert.equal(exampleCfg.motionLevel, 'ultra');
-  assert.equal(exampleCfg.telemetryModule, 'auto');
-  assert.equal(exampleCfg.effortSliderModule, 'auto');
+  assert.equal(exampleCfg.telemetryModule, 'off');
+  assert.equal(exampleCfg.effortSliderModule, 'off');
 
   // Wave 2: 6 new settings + host-workbench-enhancer.js registration parity
   assert.deepEqual(VALIDATORS.accentTone, ['follow', 'cobalt', 'iris', 'amber', 'mono']);

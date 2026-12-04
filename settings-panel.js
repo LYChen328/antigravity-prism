@@ -155,11 +155,11 @@ return [
     logoInk: mkSp(['accent', 'foreground', 'antigravity'], 'antigravity'),
     language: mkSp(['auto', 'zh-CN', 'zh-TW', 'en'], 'zh-CN', { yue: 'zh-CN', 'zh-HK': 'zh-TW', 'zh-MO': 'zh-TW', ja: 'en', ko: 'en', es: 'en', fr: 'en', de: 'en', tr: 'en' }),
     hostLocalization: mkSp(['auto', 'on', 'off'], 'off'),
-    composerRestyle: S_T,
+    composerRestyle: S_F,
     prismRim: S_T,
     prismRimStyle: mkSp(['prism', 'simple'], 'simple'),
     placeholderStyle: mkSp(['studio', 'host'], 'host'),
-    smoothCaret: S_T,
+    smoothCaret: S_F,
     scrollBottomMotion: mkSp(['smooth', 'instant']),
     contextMenu: S_T,
     codeFont: mkSp(['default', 'jetbrains', 'cascadia', 'sfmono']),
@@ -171,10 +171,10 @@ return [
     thoughtTranslate: mkSp(['off', 'machine', 'ai']),
     thoughtTrigger: mkSp(['preload', 'expand']),
     thoughtView: mkSp(['immersive', 'bilingual']),
-    telemetryModule: S_AUTO,
-    effortSliderModule: S_AUTO,
-    effortMemory: S_ON,
-    periodicModelPicker: S_ON,
+    telemetryModule: S_OFF,
+    effortSliderModule: mkSp(['auto', 'on', 'off'], 'off'),
+    effortMemory: S_OFF,
+    periodicModelPicker: S_OFF,
     omniModule: S_ON,
     linkTarget: mkSp(['builtin', 'external']),
     sidebarStudio: S_OFF,
@@ -184,9 +184,9 @@ return [
   });
 
   const SCENE_PRESETS = O.freeze({
-    ultra: O.freeze({ motionLevel: 'ultra', targetFps: '180', homeRipple: true, mascot: 'crab', sidebarCompact: false, smoothCaret: true, ambientIntensity: '100' }),
-    focus: O.freeze({ motionLevel: 'subtle', targetFps: '120', homeRipple: false, convRipple: 'off', mascot: 'off', sidebarCompact: true, smoothCaret: true, ambientIntensity: '35' }),
-    eco: O.freeze({ motionLevel: 'off', targetFps: '60', homeRipple: false, convRipple: 'off', mascot: 'off', sidebarCompact: false, smoothCaret: false, ambientIntensity: '0' }),
+    ultra: O.freeze({ motionLevel: 'ultra', targetFps: '180', homeRipple: true, ambientIntensity: '100' }),
+    focus: O.freeze({ motionLevel: 'subtle', targetFps: '120', homeRipple: false, convRipple: 'off', ambientIntensity: '35' }),
+    eco: O.freeze({ motionLevel: 'off', targetFps: '60', homeRipple: false, convRipple: 'off', ambientIntensity: '0' }),
   });
 
   const normThoughtStyle = (s) => (s === 'tech' || s === 'technical' ? 'technical' : s === 'concise' || s === 'custom' ? s : null);
@@ -1896,8 +1896,6 @@ return [
 
       const betaLangChanged = rootEl.__lastBetaLang !== l;
       rootEl.__lastBetaLang = l;
-      if (!hasWpUi || betaLangChanged) { try { rootEl.__prismMountWp?.(l); } catch {} }
-      if (!hasSgUi || betaLangChanged) { try { rootEl.__prismMountSg?.(l); } catch {} }
 
       const dirtyBtns = [];
       qa(rootEl, 'button[data-ag-cs-key]').forEach((btn) => {
@@ -1953,7 +1951,7 @@ return [
       }
       const isMotionOff = effVal('motionLevel', l) === 'off';
       for (const [dk, dim] of [
-        ['prismRimStyle', effVal('composerRestyle', l) === false || effVal('prismRim', l) === false],
+        ['prismRimStyle', effVal('prismRim', l) === false],
         ['placeholderStyle', effVal('composerRestyle', l) === false],
         ['sidebarCompact', effVal('sidebarRestyle', l) === false],
         ['sidebarNavFold', effVal('sidebarRestyle', l) === false],
@@ -2208,7 +2206,7 @@ return [
 
       const initOpen = ['1', 'true'].includes(readStore(STORAGE_SETTINGS_OPEN_KEY));
       const savedTab = readStore(STORAGE_SETTINGS_SUBTAB_KEY);
-      let activeSubTab = ['appearance', 'interaction', 'thought', 'modules', 'beta', 'about', 'all'].includes(savedTab) ? savedTab : 'appearance';
+      let activeSubTab = ['appearance', 'interaction', 'modules', 'about', 'all'].includes(savedTab) ? savedTab : 'appearance';
 
       const sec = doc.createElement('div');
       sec.id = SETTINGS_SEC_ID;
@@ -2257,17 +2255,17 @@ return [
       const brandMark = mkEl('span', 'ag-cs-settings-brand-mark');
       sa(brandMark, 'aria-hidden', 'true');
       mountSvgMarkup(doc, brandMark, renderObsidianPrismBrandSvg(20));
-      const brandTitle = ui.sectionTitle && /Obsidian Prism/i.test(ui.sectionTitle) ? ui.sectionTitle : 'Obsidian Prism';
+      const brandTitle = 'Antigravity Prism';
       const updBadge = mkEl('span', 'ag-cs-update-badge', '');
       sa(updBadge, 'data-ag-cs-update-badge', '1');
       setVis(updBadge, false);
-      ap(foldLeft, brandMark, mkEl('h3', '', brandTitle), mkEl('span', 'ag-cs-settings-ver', `v${version}`), updBadge);
+      ap(foldLeft, brandMark, mkEl('h3', '', brandTitle));
 
       const chevron = mkEl('span', 'ag-cs-settings-fold-chevron');
       sa(chevron, 'data-ag-cs-chevron');
       sa(chevron, 'aria-hidden', 'true');
       ap(chevron, mkSvgNode(doc, 'svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, [mkSvgNode(doc, 'path', { d: 'M4 6l4 4 4-4' })]));
-      const foldRight = ap(mkEl('span', 'ag-cs-settings-fold-right'), foldSummaryEl, chevron);
+      const foldRight = ap(mkEl('span', 'ag-cs-settings-fold-right'), chevron);
       ap(foldHead, foldLeft, foldRight);
 
       const foldBody = mkEl('div', initOpen ? 'ag-cs-settings-fold-body is-open' : 'ag-cs-settings-fold-body');
@@ -2454,11 +2452,9 @@ return [
           ]) rowDefs[r.key] = r;
 
           const groups = [
-            { id: 'appearance', title: U('grpAppearance'), keys: ['palette', 'lightPreset', 'darkAuraStyle', 'accentTone', 'cornerStyle', 'ambientIntensity', 'darkAura', 'motionLevel', 'targetFps', 'homeLayout', 'homeRipple', 'convRipple', 'logoInk', 'language', 'hostLocalization'] },
-            { id: 'interaction', title: U('grpInteraction'), keys: ['composerRestyle', 'prismRim', 'prismRimStyle', 'placeholderStyle', 'smoothCaret', 'scrollBottomMotion', 'contextMenu', 'codeFont', 'codeLigatures', 'mascot', 'sidebarRestyle', 'sidebarCompact', 'sidebarNavFold'] },
-            { id: 'thought', title: U('grpThought'), keys: ['thoughtTranslate', 'thoughtTrigger', 'thoughtView'] },
-            { id: 'modules', title: U('groupModules'), keys: ['telemetryModule', 'effortSliderModule', 'effortMemory', 'periodicModelPicker', 'omniModule', 'linkTarget'] },
-            { id: 'beta', title: U('grpBeta'), keys: ['sidebarStudio'] },
+            { id: 'appearance', title: U('grpAppearance'), keys: ['palette', 'lightPreset', 'darkAuraStyle', 'accentTone', 'ambientIntensity', 'darkAura', 'motionLevel', 'targetFps', 'homeLayout', 'homeRipple', 'convRipple', 'language'] },
+            { id: 'interaction', title: U('grpInteraction'), keys: ['prismRim', 'prismRimStyle', 'scrollBottomMotion', 'contextMenu', 'codeFont', 'codeLigatures'] },
+            { id: 'modules', title: U('groupModules'), keys: ['omniModule', 'linkTarget'] },
           ];
 
           const buildRow = (r) => {
@@ -2594,17 +2590,6 @@ return [
 
           const topDeck = mkEl('div', 'ag-cs-settings-topdeck');
           sa(topDeck, 'data-ag-cs-topdeck', '1');
-          const presetPills = mkEl('div', 'ag-cs-preset-pills');
-          for (const [pid, plbl] of [['ultra', U('presetUltra', 'Full Optical')], ['focus', U('presetFocus', 'Deep Focus')], ['eco', U('presetEco', 'Silent Eco')]]) {
-            const pb = mkB('ag-cs-preset-btn', plbl, 'data-ag-cs-preset', pid);
-            onClk(pb, () => {
-              applyBatch({ ...SCENE_PRESETS[pid] });
-              const lNow = getLang();
-              runGuardedMut(() => syncRootState(sec, lNow, uiText(lNow)));
-            });
-            ap(presetPills, pb);
-          }
-          ap(topDeck, ap(mkEl('div', 'ag-cs-preset-row'), mkEl('span', 'ag-cs-preset-label', U('presetBarLabel', 'Scene Presets')), presetPills));
 
           const subTabBar = mkEl('div', 'ag-cs-subtabs');
           sa(subTabBar, 'role', 'tablist');
@@ -2615,14 +2600,11 @@ return [
             writeStore(STORAGE_SETTINGS_SUBTAB_KEY, sid);
             for (const sb of subTabBtns) sa(sb, 'aria-selected', ga(sb, 'data-ag-cs-subtab') === sid);
             for (const [gid, gel] of groupElsById.entries()) setVis(gel, sid === 'all' || sid === gid);
-            if (sid === 'beta' || sid === 'all') try { sec.__prismMountSg?.(); } catch {}
           };
           for (const [sid, slbl] of [
             ['appearance', U('subTabAppearance', 'Appearance')],
             ['interaction', U('subTabInteraction', 'Workspace')],
-            ['thought', U('subTabThought', 'Thought')],
             ['modules', U('subTabModules', 'Modules')],
-            ['beta', U('subTabBeta', 'Beta')],
             ['about', U('subTabAbout', 'Config & About')],
             ['all', U('subTabAll', 'All')],
           ]) {
@@ -2651,22 +2633,7 @@ return [
               thoughtListEl = list;
             }
             ap(grpEl, mkEl('div', 'ag-cs-settings-subhead', grp.title));
-            if (grp.id === 'beta') {
-              const bNote = mkEl('div', 'ag-cs-beta-notice', U('betaPlaceholderNotice', 'Note: This section contains experimental features that are off by default and may evolve across versions.'));
-              sa(bNote, 'data-testid', 'prism-beta-notice');
-              ap(grpEl, bNote);
-            }
             ap(grpEl, list);
-            if (grp.id === 'beta') {
-              sgSlot = mkEl('div');
-              sa(sgSlot, 'data-testid', K_SG);
-              setVis(sgSlot, false);
-              ap(grpEl, sgSlot);
-              wpSlot = mkEl('div');
-              sa(wpSlot, 'data-testid', K_WP);
-              setVis(wpSlot, false);
-              ap(grpEl, wpSlot);
-            }
             ap(groupsWrap, grpEl);
           }
 

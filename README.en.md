@@ -6,7 +6,7 @@
 
 **A customized personal fork of [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) (`v1.0.8-beta.4`) for Google Antigravity (Source-Clone Local Deployment)**
 
-Four dark & daylight themes · A living 512K context vial · Reasoning effort slider · Hover & prism border glow · Custom Static / Video Wallpaper (Beta) · Chat Mode (Beta)
+Four dark & daylight themes · Ambient horizon glow & hover/prism border rim · Studio Home dashboard · Custom chat/code fonts · Omni viewer & `/btw` enhancements (preserving stock host UI icons, sidebar, corner radii & composer)
 
 [**简体中文**](./README.md) · [**English**](./README.en.md) · [**Source Repo (GitHub)**](https://github.com/LYChen328/antigravity-prism) · [**Upstream (Obsidian Prism)**](https://github.com/RMvdesi/obsidian-prism) · [**Changelog**](./CHANGELOG.md) · [**Issues**](https://github.com/LYChen328/antigravity-prism/issues)
 
@@ -73,7 +73,7 @@ node tools/install-plugin.cjs --status
 - Maintains `--remote-debugging-port=0` on Antigravity launch entries (Windows Desktop/Start Menu/Taskbar shortcuts, macOS lossless launcher, or Linux XDG `.desktop` shadow overrides);
 - Starts the persistent background daemon and injects into running Antigravity windows immediately.
 
-Once deployed, open **Settings → Appearance** in Antigravity and expand the **Obsidian Prism** panel to customize themes, border glow, companions, localization, and thought translation.
+Once deployed, open **Settings → Appearance** in Antigravity and expand the **Antigravity Prism** panel to customize themes, ambient glow, Studio home view, border highlight, custom fonts, and utility modules.
 
 > **Status check tip**: Confirm `node tools/install-plugin.cjs --status` outputs `installed: true` and `daemonAlive: true`. If `bareAntigravityRunning: true` appears (meaning Antigravity was launched without the debug-port flag), fully close Antigravity and reopen it once via your patched shortcut or application launcher.
 
@@ -112,12 +112,9 @@ npm run install:plugin
 node tools/install-plugin.cjs --status
 ```
 
-- **Do NOT use `npm run inject` as an installer**: `npm run inject` only performs a one-shot temporary front-end injection. It does **not** install into `~/.gemini/config/plugins/obsidian-prism` and does **not** start the persistent background daemon — leaving Thought Translator, local telemetry, and wallpaper services offline and causing styles to disappear on reload, restart, or client update.
-- **Verify `--status` output**: confirm `installed: true`, `daemonAlive: true`, `hasThoughtTranslator: true`, and `hasWallpaperChannel: true`. If `bareAntigravityRunning: true` (typical right after an in-app update relaunches without flags), close Antigravity and reopen it once via your configured Desktop, Start Menu, or launcher shortcut (which automatically carries `--remote-debugging-port=0`).
-- **Thought Translator Troubleshooting Checklist**:
-  1. **OFF by default**: Thought Translator ships disabled (`thoughtTranslate: "off"`, `0 B` injected). Open **Settings → Appearance → Obsidian Prism** and explicitly select **Machine Translation (zero-config)** or **AI Streaming** (and optionally toggle automatic session-title translation).
-  2. **No translation after enabling**: click the **1-Click Diagnose** button at the top of the Thought Translator settings card to inspect daemon bridge health, active mode/model configuration, OS proxy detection, and upstream connectivity — or re-run `node tools/install-plugin.cjs --status` to confirm `daemonAlive: true`.
-  3. **UI reverted right after an Antigravity update**: accept the daemon/watcher's single non-repeating relaunch prompt, or simply restart Antigravity once via its configured shortcut.
+- **Do NOT use `npm run inject` as an installer**: `npm run inject` only performs a one-shot temporary front-end injection. It does **not** install into `~/.gemini/config/plugins/obsidian-prism` and does **not** start the persistent background daemon — leaving persistent settings sync, Omni streaming gateway, and daemon services offline and causing styles to disappear on reload, restart, or client update.
+- **Verify `--status` output**: confirm `installed: true` and `daemonAlive: true`. If `bareAntigravityRunning: true` appears (typical right after an in-app update relaunches without flags), close Antigravity and reopen it once via your configured Desktop, Start Menu, or launcher shortcut (which automatically carries `--remote-debugging-port=0`).
+- **UI reverted right after an Antigravity update**: accept the daemon/watcher's single non-repeating relaunch prompt, or simply restart Antigravity once via its configured shortcut.
 
 ### 5. FAQ & `Antigravity v2.33.0+` Compatibility
 
@@ -130,52 +127,55 @@ node tools/install-plugin.cjs --status
 
 ## Fork Customizations & Default Setup
 
-Compared to upstream `RMvdesi/obsidian-prism` (`v1.0.8-beta.4`), this fork keeps all core capabilities while tuning out-of-the-box defaults for daily coding, unifying Home/conversation ambient optics, narrowing UI localization to 3 locales, and streamlining canvas/DOM hot paths:
+Compared to upstream `RMvdesi/obsidian-prism` (`v1.0.8-beta.4`), this fork is streamlined around **non-intrusive visual & workflow enhancement**: it preserves Antigravity's stock UI icons, sidebar layout, corner radii, composer styling, built-in context ring, and English host copy, while keeping ambient lighting, palettes, fonts, Studio view, and workbench utilities:
 
-### 1. Out-of-the-Box Default Adjustments (All Toggleable in Settings)
+### 1. Streamlined Scope & Default Configuration Adjustments
+
+- **Kept Enhancements**: Four dark/daylight themes and 5 accent tones (`host` passthrough supported), unified Home & conversation bottom ambient aurora (`darkAura` / `darkAuraStyle` / `ambientIntensity`), hover/prism border rim highlight (`prismRim` / `prismRimStyle`), Home Studio view (preserving Antigravity's colorful `.home-greeting-mark` icon) and glyph wavefield, custom chat/code fonts & ligatures (`chatFont` / `codeFont` / `codeLigatures`), long code-block folding & rail outlines, Omni streaming viewer, Inline Diff preview, and `/btw` right-click menu.
+- **Intrusive Overrides Removed or Disabled**:
+  - **100% Native Chrome & Layout Preserved**: Automatic host localization (`hostLocalization: "off"`), sidebar restyling/compact/nav folding (`sidebarRestyle: false` / `sidebarNavFold: "off"`), composer restyling (`composerRestyle: false` / `placeholderStyle: "host"` / `smoothCaret: false`), pixel mascots (`mascot: "off"`), corner-radius overrides (`cornerStyle` removed from Settings UI; Antigravity's native `[data-main-content-body]` `0.75rem` inset rounded card and `0.5rem` right/bottom margins remain intact), and effort slider / 3D periodic picker (`effortSliderModule: "off"` / `periodicModelPicker: "off"`) are disabled by default and hidden from Settings;
+  - **Native Host Context UI Respected**: Since recent Antigravity versions display context usage natively in the composer, plugin telemetry (`telemetryModule: "off"` — context ring, throughput speed, cache rate, and hover cards) is turned off and hidden;
+  - **Clean Minimal Settings Panel**: Collapsible header renders simply as **`Antigravity Prism`** (no version pill or status summary); removes Scene Presets, the **Beta** subtab, Custom Static/Live Wallpaper (Beta), the Thought Translator settings group, Corner Radius Style, and Telemetry toggles, leaving **Appearance / Workspace / Modules / Config & About / All** tabs (`22` visible UI setting controls).
 
 | Setting | Upstream Default | Fork Default | Notes |
 | :--- | :--- | :--- | :--- |
-| Panel Language / Host i18n | `auto` / `auto` | **`zh-CN`** / **`off`** | Uses `zh-CN` in the Prism panel (`zh-CN`/`zh-TW`/`en` + `auto` supported) while **disabling automatic host UI translation** to keep Antigravity's stock English text |
-| Ignore Reduced Motion (`ignoreReducedMotion`) | `false` | **`true`** | Keeps plugin optical glow and animations active even when OS Reduced Motion is enabled |
+| Panel Language / Host i18n | `auto` / `auto` | **`zh-CN`** / **`off`** | Uses `zh-CN` in the Prism panel (`zh-CN`/`zh-TW`/`en` + `auto` supported) while **preserving Antigravity's stock English UI** |
+| Ignore Reduced Motion (`ignoreReducedMotion`) | `false` | **`true`** | Keeps plugin optical glow active even when OS Reduced Motion is enabled |
 | Target Refresh Rate (`targetFps`) | `180` | **`native`** | Tracks the display's native refresh rate |
-| Footer Quota Display (`telemetryQuotaMode`) | `compact` | **`both`** | Displays both session context stats and 5h/weekly quota pool metrics in the status bar |
-| Dark Aura Intensity (`darkAura`) | `balanced` | **`subtle`** | Softer dark-mode horizon glow intensity (paired with default `prism` Polar Silk across both Home and Conversations) |
-| Corner Radius (`cornerStyle`) | `balanced` | **`soft`** | Paired with recalibrated corner radius steps for softer card edges |
+| Telemetry & Context Vial (`telemetryModule`) | `auto` | **`off`** | Disables context ring, speed, cache rate, and hover telemetry cards in favor of native Antigravity context display |
+| Dark Aura Intensity (`darkAura`) | `balanced` | **`subtle`** | Softer dark-mode horizon glow intensity (paired with default `prism` Polar Silk across Home and Conversations) |
 | Code Ligatures (`codeLigatures`) | `false` | **`true`** | Enables coding font ligatures by default |
 | Composer Glow (`prismRim` / `prismRimStyle`) | `prism` | **`true`** / **`simple`** | Border highlight ON with lightweight **Hover Edge (`simple`)** by default, switchable back to cursor `prism` flow |
-| Brand Icon (`logoInk`) | `accent` | **`antigravity`** | Keeps the original Antigravity brand logo styling |
-| Placeholder (`placeholderStyle`) | `studio` | **`host`** | Keeps Antigravity's native composer placeholder text |
-| Pixel Mascots (`mascot`) | `crab` | **`off`** | Off by default (can be re-enabled anytime in Settings) |
-| Sidebar Restyle (`sidebarRestyle`) | `true` | **`false`** | Keeps the host's native sidebar layout by default |
+| Brand Icon (`logoInk`) | `accent` | **`antigravity`** | Keeps the colorful Antigravity greeting mark and brand logo styling |
+| Composer & Placeholder (`composerRestyle` / `placeholderStyle`) | `true` / `studio` | **`false`** / **`host`** | Preserves Antigravity's native composer styling and placeholder text |
+| Pixel Mascots (`mascot`) | `crab` | **`off`** | Off and hidden by default for a clean composer bar |
+| Sidebar Restyle (`sidebarRestyle`) | `true` | **`false`** | Keeps the host's native sidebar layout and icons untouched |
+| Effort Slider & Thought Translator (`effortSliderModule` / `thoughtTranslate`) | `auto` / `off` | **`off`** / **`off`** | Zero compilation and zero injection by default |
 
-> Note: Other core visual and typography defaults — including Home Glyph Ripple (`homeRipple: true`), Dark Aura Style (`darkAuraStyle: "prism"` Polar Silk), and chat/code fonts (`chatFont: "default"` / `codeFont: "default"`) — remain unchanged from upstream defaults.
+> Note: Other core visual and typography defaults — including Home Glyph Ripple (`homeRipple: true`), Dark Aura Style (`darkAuraStyle: "prism"` Polar Silk), and chat/code fonts (`chatFont: "default"` / `codeFont: "default"`) — remain ready out of the box.
 
 ### 2. Visual, Motion & Performance Customizations
 
-- **Unified Home & Session Ambient Glow**: Home's `BrandHorizonGlow` in dark themes now obeys `darkAura` (`subtle` / `balanced` / `vivid`) and `darkAuraStyle` (`prism` Polar Silk vs. `neon` Abyssal Glow) identically to conversation aura (leaving light themes unchanged), with `halftone: 0.24` dot-matrix texture and focus-wake support.
+- **Native Rounded Inset Main Card & Bottom Aura Fix**: Removes `margin: 0` and `border-radius: 0` overrides on `.agy-sheet[data-sheet-inset]` so Antigravity 2.38+'s `[data-main-content-body]` preserves its native `0.75rem` (`12px`) rounded card corners and `0.5rem` (`8px`) right/bottom gaps; fixes bottom ambient glow clipping/blending above the composer and ensures `.home-greeting-mark` stays full color.
+- **Unified Home & Session Ambient Glow**: Home's `BrandHorizonGlow` in dark themes obeys `darkAura` (`subtle` / `balanced` / `vivid`) and `darkAuraStyle` (`prism` Polar Silk vs. `neon` Abyssal Glow) identically to conversation aura, with `halftone: 0.24` dot-matrix texture and focus-wake support.
 - **Smooth Bottom Excitation Fade-Out & Handoff**: Adds smooth cosine fade-out tails to conversation launch excitation (`start`, `1150ms`) and Home Hero A handoff (`liftoffEbb`, `780ms`), converging seamlessly into steady `running` breathing optics or `idle` (`0fps`) sleep while suppressing duplicate delayed start flashes during liftoff.
-- **Border Glow & UI Polish**: Adds granular `prismRim`, `prismRimStyle`, and `logoInk: "antigravity"` options; syncs window title-bar overlay colors (`syncTitleBarOverlay`); removes the resting `focus-within` blue border on the composer card; recalibrates `balanced` / `soft` radii; filters L3 cascade submenus out of popup mirrors; fixes Orchestrator L2 model-switch hover flicker; raises `.agy-scroll-bottom` to `z-index: 24` so composer popovers remain unobstructed; reuses stock Gemini model-row icons; and aligns SideQuestion mirror highlights.
-- **3-Locale UI Scope ([ADR-007](./docs/adr/ADR-007-three-locale-ui-scope.md))**: Scopes full-stack UI localization to **Simplified Chinese (`zh-CN`) / Traditional Chinese (`zh-TW`) / English (`en`)** (keeping `auto` plus graceful fallback from removed `ja`/`ko`/`es`/`fr`/`de`/`tr` → `en` and `yue` → `zh-CN`), stripping unused 6-language UI dictionaries and standalone `tr` host/Swarm dictionaries to slim bundle sizes.
+- **Border Glow & UI Polish**: Keeps granular `prismRim` and `prismRimStyle` tuning, syncs window title-bar overlay colors (`syncTitleBarOverlay`), and raises `.agy-scroll-bottom` to `z-index: 24` so bottom popovers stay unobstructed.
+- **3-Locale UI Scope ([ADR-007](./docs/adr/ADR-007-three-locale-ui-scope.md))**: Scopes Settings localization to **Simplified Chinese (`zh-CN`) / Traditional Chinese (`zh-TW`) / English (`en`)** (keeping `auto` plus graceful fallback from removed `ja`/`ko`/`es`/`fr`/`de`/`tr` → `en` and `yue` → `zh-CN`), keeping Channel 1 at `~357 KB`.
 - **Canvas & DOM Hot-Path Optimizations**:
   - `prism-rim-canvas.js`: Caches outer radial gradients and pointer reflection sprites per resize/theme, and short-circuits unrelated scroll targets before bounding-rect measurement;
   - `host-workbench-enhancer.js`: Skips `<pre>` scans inside sealed historical responses during incremental sync and caches negative scroll-target lookups;
-  - `smooth-caret.js`: Uses fast `firstChild` leaf empty short-circuiting instead of full `textContent` walks and `querySelectorAll('p, div')` queries;
-  - `ui-runtime.js`: Caches `activeElement` composer lookups in `onDocCaretEvent` and splits hidden wakeups into structural vs. non-structural tiers (`pendingHiddenSync`) to avoid unnecessary full icon rescans.
+  - `ui-runtime.js`: Splits hidden wakeups into structural vs. non-structural tiers (`pendingHiddenSync`) and short-circuits observers when disabled modules (sidebar, composer, mascots, telemetry) are off.
 
 ---
 
-## Highlights (Inherited from Obsidian Prism `v1.0.8-beta.4`)
+## Streamlined Highlights (From Obsidian Prism `v1.0.8-beta.4`)
 
-- **Four themes, one click**: Obsidian Dark and Warm Charcoal, plus Daylight Crystal and Warm Alabaster — with automatic light/dark following.
-- **Context you can see**: A tiny vial next to the composer shows live 512K context usage; click it for a usage breakdown and quota forecasts.
-- **Reasoning effort at your fingertips**: A starfield slider lives in the model menu; pick Orchestrator and it turns into a light-refracting cut-crystal bar alongside the on-demand 3D periodic-table model picker.
-- **Thinking & titles you can read**: Translate the model's thinking in real time (Immersive or Stacked Bilingual) with 1-Click Diagnose, manual HTTP/SOCKS5 proxy, and optional tool-summary & session-title translation.
-- **Custom Static / Live Video Wallpaper (Beta)**: Located under Settings → **Beta**, off by default with zero overhead; loads local images and MP4/WebM videos read-only (experimental feature that may evolve across versions).
-- **Pixel companions (off by default in this fork)**: Supports Clawd, purple cat, mini crabs, GPT white dragon, and DeepSeek blue whale — stackable above the composer with a hidden rainbow easter egg when enabled in Settings.
-- **A friendlier workbench**: Built-in side-pane browser and large-file viewer, inline file diff previews, right-click actions, long code-block folding, and conversation outline jumps.
-- **Chat Mode (Beta)**: A dedicated space for everyday chats and notes, kept separate from your coding workspace and its settings.
-- **Light, fast and well-behaved**: Animations idle down to 0fps, local services listen on loopback only, settings apply in under 10 ms, and everything uninstalls cleanly.
+- **Four themes & 5 accent tones**: Obsidian Dark and Warm Charcoal, plus Daylight Crystal and Warm Alabaster — alongside `host` passthrough and 5 accent tone options.
+- **Ambient glow & hover/prism border rim**: Unified 300Hz split-rate WebGL2 horizon optics (Polar Silk / Abyssal Glow, intensity `0%`–`100%`) plus lightweight hover or cursor-following prism border highlights.
+- **Studio Home dashboard & glyph wavefield**: Toggleable Studio / Classic / Host Home view with interactive dot-matrix ripples and preserved full-color Antigravity greeting emblem.
+- **Custom chat & code fonts**: Independent preset or custom local font selectors (with live preview) for prose and code blocks, plus code ligatures enabled by default.
+- **Friendlier workbench**: Built-in Omni side-pane browser and large-file streaming viewer, Inline Diff preview, long code-block folding, conversation outline jumps, and `/btw` right-click shortcuts.
+- **Light, fast and non-intrusive**: Animations idle down to `0fps`, loopback servers listen only on `127.0.0.1`, settings apply in `< 10 ms`, native icons/sidebar/radii/composer remain intact, and uninstall restores cleanly.
 
 ---
 
@@ -194,52 +194,38 @@ Compared to upstream `RMvdesi/obsidian-prism` (`v1.0.8-beta.4`), this fork keeps
 | **Daylight Crystal** | `lightPreset: "crystal"` | `#E8EEF6` | `#F4F7FB` | Cool slate-blue sidebar paired with a bright workspace canvas |
 | **Warm Alabaster** | `lightPreset: "alabaster"` | `#EBE6DC` | `#F6F4EE` | Warm paper-tinted daylight palette with softer contrast |
 
-### 2. Optical Details: Context Vial · Effort Slider · Cut Crystal
+### 2. Upstream Visual Reference: Optical Details & Optional Modules (Streamlined Off in This Fork)
 
-Click the vial to open the usage popover with context slices, 5-hour quota and model-pool headroom. The effort slider lights up its starfield as you climb tiers, and Orchestrator appears as a cut-crystal bar.
-
-<p align="center">
-  <img src="assets/screenshots/optics.webp" width="100%" alt="512K context vial, reasoning effort slider and Orchestrator cut crystal" />
-</p>
-
-### 3. Pixel Companions
-
-Drag the companions above the composer and stack them high; under the right conditions the purple cat dons a rainbow aurora cape (disabled by default in this fork for a cleaner composer — re-enable anytime in **Settings → Appearance**).
+> The screenshots below illustrate upstream `Obsidian Prism v1.0.8-beta.4` components. To avoid overlapping Antigravity's stock context ring, composer bar, and sidebar layout, this fork keeps the context vial/telemetry, effort slider, pixel companions, and Chat Mode Beta **turned off and hidden from Settings**.
 
 <p align="center">
-  <img src="assets/screenshots/companions.webp" width="100%" alt="Pixel companions tower and rainbow easter egg" />
+  <img src="assets/screenshots/optics.webp" width="100%" alt="Upstream reference: context vial, reasoning effort slider and Orchestrator cut crystal" />
 </p>
-
-### 4. Chat Mode (Beta)
-
-Off by default — enable it under **Settings → Appearance → Beta**. A switcher at the top of the sidebar flips between Code and Chat, with folders for everyday conversations and project-scoped permissions that never touch global Code settings.
 
 <p align="center">
-  <img src="assets/screenshots/chat-mode.webp" width="100%" alt="Chat Mode (Beta)" />
+  <img src="assets/screenshots/companions.webp" width="100%" alt="Upstream reference: pixel companions tower (hidden in this fork)" />
 </p>
 
-### 5. More Capabilities
+<p align="center">
+  <img src="assets/screenshots/chat-mode.webp" width="100%" alt="Upstream reference: Chat Mode Beta (Beta tab removed in this fork)" />
+</p>
 
-- **Appearance Control Center**: Lives in **Settings → Appearance** — redesigned two-column modal, **3 UI languages** (`zh-CN` / `zh-TW` / `en`, plus `auto` and graceful legacy fallback), **41** core panel schema settings plus `beta.4` font/performance/quota extension controls (**56** config keys overall in `src/config/schema.cjs`, including `performanceMode`, `ignoreReducedMotion`, `telemetryQuotaMode`, `prismRim`/`prismRimStyle`, `sidebarNavFold`, `scrollBottomMotion`, and Stable / Beta update channels), three scene presets (Full Visuals / Deep Focus / Silent Eco), and sanitized backup/restore.
-- **Thought & Title Translator**: On-demand module that injects `0 B` by default when disabled with hot-plug support; zero-config machine translation or streaming local/compatible endpoints, OS proxy auto-detection + manual HTTP/SOCKS5 proxy, optional tool-summary & conversation-title translation, 1-Click Diagnose bar, and clickable source paths/line numbers.
-- **Custom Static / Live Video Wallpaper (Beta)**: Experimental on-demand module, off by default (zero overhead); 100% local read-only streaming for images (JPG/PNG/WebP/GIF/AVIF) and videos (MP4/WebM) with opacity/blur/dim controls, Browser Hole avoidance, and automatic `0fps` pause on blur/hide.
-- **Omni Browser, File Viewer & Inline Diff Preview**: Open bare links and local paths in the side pane, preview inline file diffs directly in conversation turns, stream huge videos/audio/PDFs/tables/fonts, and right-click to copy paths, reveal files or insert references.
-- **Smoked Obsidian Surfaces & Workbench Enhancements**: Unified faceted message bubbles, file-change strips, Artifact cards and graphite keycaps; sticky code-block headers, manual folding for long code blocks, dedicated outline trigger and hover outlines on the conversation rail, `Alt+↑` / `Alt+↓` turn navigation, and conversation right-click `/btw` + native `/compact`, `/plan`, `/learn`, `/grill-me` slash commands.
+### 3. More Capabilities
+
+- **Streamlined Settings Center**: Lives in **Settings → Appearance** with a clean **`Antigravity Prism`** title bar, 5 sub-tabs (**Appearance / Workspace / Modules / Config & About / All**), **3 UI languages** (`zh-CN` / `zh-TW` / `en`, plus `auto` and graceful legacy fallback), **22** active panel controls (backed by the 56-key `src/config/schema.cjs` contract for full compatibility), and sanitized JSON export/import — without Scene Presets, Beta tab, Wallpaper, Corner Style, or Telemetry clutter.
+- **Omni Browser, File Viewer & Workbench Enhancements**: Open bare links and local paths in the side pane, preview Inline Diffs, stream huge videos/audio/PDFs/tables/fonts, and right-click to copy paths, reveal files, or insert `@mentions`; preserves sticky code-block headers, manual folding for long code blocks, conversation rail outlines, `Alt+↑` / `Alt+↓` turn navigation, and conversation right-click `/btw` + native `/compact`, `/plan`, `/learn`, `/grill-me` commands.
 
 <details>
-<summary><strong>Technical details: performance, security, telemetry & configuration (click to expand)</strong></summary>
+<summary><strong>Technical details: performance, security & configuration architecture (click to expand)</strong></summary>
 
-Built on **Obsidian Prism (`v1.0.8-beta.4`)**, this fork provides Smoked Obsidian dark/daylight themes, host workbench & inline diff enhancements, a built-in side-pane browser and streaming multi-format file viewer, live quota telemetry, chain-of-thought translation, and experimental static/video wallpapers (Beta) for the Antigravity desktop client through a modular on-demand local plugin architecture — without altering host business logic or conflicting with external plugins:
+Built on **Obsidian Prism (`v1.0.8-beta.4`)**, this fork delivers dark/daylight themes, unified WebGL2 ambient aurora & border glow, custom fonts, workbench & Inline Diff enhancements, and the built-in Omni side-pane viewer without overriding host UI icons, sidebar layout, corner radii, or composer styling (`telemetryModule`, `effortSliderModule`, `thoughtTranslate`, `sidebarRestyle`, `composerRestyle`, `mascot`, `hostLocalization`, and the wallpaper channel are disabled or omitted from Settings UI with zero runtime overhead):
 
-- **Four Dark/Daylight Themes & Fine-Grained Controls**: Includes two dark palettes (**Obsidian Dark** & **Warm Charcoal**) and two daylight presets (**Daylight Crystal** & **Warm Alabaster**) with automatic host light/dark tracking, unified Smoked Obsidian faceted surfaces (message bubbles, file-change strips, Artifact cards, graphite keycaps, and single-frame inline file chips), plus 5 accent tones (Follow Model, Cobalt, Iris, Amber, and Graphite Monochrome `mono`), 3 corner radius scales, custom chat/code fonts with ligature toggle, unified Home & session ambient controls (`darkAura` / `darkAuraStyle`), and dual-mode (`prism` / `simple`) border glow.
-- **300Hz Split-Rate Pipeline, 5-Step Ink Streaming & Smooth-Fade Afterglow**: Removes persistent multi-layer `backdrop-filter` blur passes and reclaims Canvas VRAM (`0x0`) during sleep; renders streaming responses with a `CSS.highlights`-based **5-step ink fade-in** (zero wrapper nodes, zero forced layout reflow, maintaining smooth high-refresh frame pacing even in `34k+`-node long sessions). This fork further caches cursor rim sprites, skips sealed code blocks, short-circuits leaf empty-state checks, and gives conversation horizon excitation smooth cosine fade-out tails converging into steady `running` glow or `0fps` idle sleep; non-intrusive three-state semantic edge cues (awaiting user decision, error halted, and background long-task completion) freeze into `0fps` static snapshots.
-- **Host Workbench & Extension Panel Integration**: Synchronizes 24 theme color variables in real time to `plugin://*` extension `iframe` panels (Swarm, Pulse, etc.) via the host `preload` `postMessage` protocol to prevent white flashes; adds sticky headers to Markdown and Artifact code blocks with manual fold/unfold controls for completed blocks (`>= 48` lines, never auto-truncated, with scroll-anchor compensation); enhances the left conversation rail with chapter tick styles, on-hover prompt outline filtering, historical step folding, and `Alt+↑` / `Alt+↓` turn navigation; unifies terminal and background task surfaces with four-theme Console Well styling.
-- **Omni Native Browser Integration, Context Menu & Streaming File Viewer**: Configurable via `omniModule` (`"on" | "off"`) and `linkTarget` (`"builtin" | "external"`). Follows a **stock-first deference** rule: yields 100% of native `<a href="http...">` clicks, in-page search, external confirmation modals, and `<= 200MB` native media/CSV/PDF/HTML previews to Antigravity's built-in handlers. Uses `CSS.highlights` (Custom Highlight API) for zero-DOM-mutation activation of bare URLs, `localhost` ports, and local file paths (routing bare links to native right-pane Browser Tabs), and upgrades the side pane in-place only when the host shows size-limit (`> 20MB` / `> 200MB`) or unsupported-file notices (auto-unmounting when switching back). Preserves **zero hover-popup clutter** during reading — actions appear strictly on right-click (`contextmenu`) over bare links, file pills, Artifact cards, or Mermaid diagrams (copy absolute/relative paths, reveal in folder, insert as `@mention` into composer, open in side-pane/external browser, or zoom diagrams). Backed by a loopback-only (`127.0.0.1`) HTTP `206 Range` streaming gateway supporting frame-stepped large video inspection, millisecond audio waveform markers, checkerboard SVG/transparent-image zoom & PNG export, responsive local HTML sandboxes, PDF viewing, frozen-header `CSV/TSV/JSONL` search/sorting, and `TTF/OTF/WOFF2` font specimen waterfalls.
-- **Defense-in-Depth Security & Local Isolation**: Enforces top-level main-frame verification on all privileged `__agPrism*` CDP bindings (rejecting sub-`<iframe>` RPC calls); hardens the loopback streaming gateway and background daemon with fail-closed `Host` and cross-site request checks, UNC/NT device-path blocking, `realpath` blocking of sensitive credential files and Google/Antigravity core credential directories, and in-memory pre-write SHA-256 verification on updates; enforces Git repo boundaries, fail-closed `.git` gitfile/UNC checks, `--literal-pathspecs`, `--no-optional-locks`, and safe `[filter]` downgrade on Inline Diff RPC; isolates local HTML previews with per-directory `HMAC-SHA256` read-only sub-tokens and restricted `sandbox` attributes (without `allow-same-origin`), while preventing cross-origin `apiKey` reuse, disabling upstream redirects, and blocking cloud-metadata/unsafe ports in thought translation requests.
-- **Dual-Window Quota Telemetry & 512K Context Vial**: Aligns `vendor/pulse-dashboard/` with upstream [`ATtacK030130/antigrative-dashboard`](https://github.com/ATtacK030130/antigrative-dashboard) `v0.9.1` (MIT), supporting **5-hour and weekly quota pool tracking with linear depletion forecasts**, **main session vs. Swarm/subagent token attribution**, **cache hit rate** metrics, and CDP process-lineage multi-instance discovery. Exposes Overview, Trends, and Quotas views with workspace filtering on the Studio home dashboard, stores telemetry in an isolated local data directory, and yields automatically when standalone external plugins are active.
-- **Dual-Mode Thought Translator**: Isolated into an on-demand module (`0 B` injected when off) supporting zero-config **Machine Translation** and **OpenAI-Compatible Streaming Translation**, with zero-dependency async Windows/macOS OS system proxy auto-detection and keyless local endpoints (`localhost` / LAN Ollama, LM Studio, vLLM without requiring an API key); safely restores `file://` source paths and `#L` line-number jump pills under a strict `file://`-only protocol allowlist; adds a concurrency-limited (`max = 3`) viewport-priority queue, per-block retry/re-translate controls, **Immersive vs. Stacked Bilingual** view modes, and cache management. API keys and custom prompts are stored locally in `~/.gemini/config/` (`0600` permissions).
-- **Chat Mode (Beta · Off by Default)**: Off by default and toggleable anytime in **Settings → Appearance → Beta** (`sidebarStudio: "on" | "off"`). When enabled, adds a top-sidebar switcher between the Code workspace and a dedicated Chat space for everyday conversations and document organization, complete with folder/project grouping, clean multi-turn reading views, Artifacts preview, and project-scoped permission isolation that preserves global Code settings.
-- **Modular On-Demand Microkernel, Zero-`eval` LZSS & Sub-10ms Config Sync**: Splits the runtime into a lean `ui-runtime.js` microkernel and 6 focused controller modules compiled with zero-`eval` synchronous UTF-16 LZSS compression and 3-locale pruning to keep Channel 1 under `< 390 KB` (Omni viewer, Chat sidebar, Host i18n, Thought Translator, Inline Diff, Wallpaper Beta, etc. load on-demand as separate modules) alongside a unified disk cache (`.bundle-cache.json`) for fast cold-start builds. Covers **41** core panel schema keys plus `beta.4` extension controls (**56** schema config keys in `src/config/schema.cjs`) with `< 10 ms` single-flight incremental `refreshConfig` broadcast, three scene presets, categorized sub-tabs, and API-key-sanitized JSON export/import.
+- **Four Themes & Native Rounded Card Compatibility**: Includes **Obsidian Dark** & **Warm Charcoal** dark themes and **Daylight Crystal** & **Warm Alabaster** light presets with automatic host tracking or `host` passthrough, 5 accent tones, custom chat/code fonts + ligatures, unified Home & session ambient controls (`darkAura` / `darkAuraStyle`), and dual-mode (`prism` / `simple`) border glow; drops `.agy-sheet[data-sheet-inset]` radius/margin overrides so Antigravity's native rounded `[data-main-content-body]` card stays intact.
+- **300Hz Split-Rate OffscreenCanvas Pipeline**: Removes persistent heavy `backdrop-filter` passes and reclaims Canvas VRAM (`0x0`) on sleep; runs ambient WebGL2 aurora inside `OffscreenCanvas` Worker (`src/runtime/ripple-worker.js`, transparent main-thread fallback) under `native`/`180`/`120`/`60` Hz pacing and `balanced` / `performance` / `quality` modes, converging excitation via smooth cosine fade-outs into steady `running` glow or `0fps` sleep.
+- **Host Workbench & Extension Panel Integration**: Synchronizes theme variables to `plugin://*` extension `iframe` panels; adds sticky code-block headers with manual fold/unfold for completed blocks (`>= 48` lines, scroll-anchor compensated); enhances the conversation rail with hover outlines and `Alt+↑` / `Alt+↓` turn navigation.
+- **Omni Native Browser Integration & Streaming File Viewer**: Configurable via `omniModule` (`"on" | "off"`) and `linkTarget` (`"builtin" | "external"`). Defers 100% of stock `<a href="http...">` clicks and `<= 200MB` native previews to Antigravity; activates bare URLs, `localhost` ports, and local paths via `CSS.highlights` and upgrades oversize (`> 20MB` / `> 200MB`) or unsupported previews via a loopback-only (`127.0.0.1`) HTTP `206 Range` gateway.
+- **Defense-in-Depth Security & Local Isolation**: Enforces top-level main-frame verification on `__agPrism*` CDP bindings; hardens loopback servers with fail-closed `Host` / cross-site checks, UNC/NT device-path blocking, and `realpath` credential protection; binds all local HTTP servers strictly to `127.0.0.1`.
+- **Modular On-Demand Microkernel & Sub-10ms Config Sync**: Splits the runtime into a lean `ui-runtime.js` microkernel and focused controller modules compiled with zero-`eval` UTF-16 LZSS compression and 3-locale pruning (Channel 1 `~357 KB < 390 KB`) plus `.bundle-cache.json` cold-start caching, `< 10 ms` single-flight `refreshConfig` hot updates, and API-key-sanitized JSON backup/restore.
 
 </details>
 
@@ -278,7 +264,7 @@ antigravity-prism/
 ├── smooth-caret.js / dual-mascot-rig.js# Read/write-separated caret tracking & pixel mascot rig
 ├── usage-core.js / vial-core.js        # Quota forecast functions & 512K shallow-water vial renderer
 ├── pulse-vial-bridge.js                # Context slice breakdown & 5h/weekly quota popover bridge
-├── settings-panel.js                   # Settings UI (41 core schema keys, scene presets, sanitized JSON backup)
+├── settings-panel.js                   # Streamlined Settings UI (Antigravity Prism title, 5 sub-tabs, 22 controls, sanitized backup)
 ├── src/runtime/                        # beta.4 settings & 3-locale extensions + OffscreenCanvas worker
 ├── home-studio-panel.js                # Controller 1: Studio home dashboard (Overview/Trends/Quotas)
 ├── home-ripple-host.js                 # Controller 2: Home glyph ripple matrix & unified dark aura host controller

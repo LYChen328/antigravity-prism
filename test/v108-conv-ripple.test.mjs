@@ -522,10 +522,9 @@ test('Issue #63 CSS, hygiene & Channel 1 budget gate (< 549,500 B, ~2 KB delta, 
     /\.ag-cs-ripple-host\[data-ripple-mode="conv"\]\{z-index:-1;?\}/,
     'conv ripple host must sit at z-index:-1 inside isolated shell stacking context'
   );
-  assert.match(
-    css,
-    /\[data-testid="conversation-view"\]::before\{background:none\s*!important;opacity:0\s*!important;?\}/,
-    'conv ripple must suppress harsh top gradient bar on conversation-view::before'
+  assert.ok(
+    css.includes('div.pointer-events-none[class*="bottom-0"]'),
+    'conv aura/ripple must suppress harsh bottom gradient bar above composer'
   );
   for (const tok of ['div.flex-1.min-h-0', '[data-split-root]', '[data-tiling-pane]', '[data-pane-id]', '[data-testid="overview-panel-host"]', '[data-ag-cs-conv-seat="1"]']) {
     assert.ok(css.includes(tok), `style.css conv transparency chain must cover live Antigravity container ${tok}`);

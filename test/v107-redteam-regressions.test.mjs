@@ -502,19 +502,13 @@ test('Redteam P1-2 & P1-3 & P0-1(ui-runtime): style.css exclusions/contrasts, si
   const replicaCss = fs.readFileSync(path.join(ROOT, 'workbench', 'replica.css'), 'utf8');
   const uiRuntimeSrc = fs.readFileSync(path.join(ROOT, 'ui-runtime.js'), 'utf8');
 
-  // 1) style.css PR #10 & /btw & Issue #15 contrast guards
-  assert.ok(styleCss.includes(':not(.ag-cs-ctx-menu):not(.ag-cs-diff-ctx-menu)'), 'style.css [role="menu"] must exclude both prism context menus');
-  assert.ok(styleCss.includes(':not(.ag-cs-ctx-item):not(.ag-cs-diff-ctx-item):not([data-ces-orch-row="1"])'), 'style.css [role="menuitem*"] must exclude ctx items and PR #10 Orchestrator rows');
-  assert.ok(styleCss.includes(':not(.ces-set)'), 'style.css dialog surface must exclude .ces-set to prevent white-on-white light contrast failure');
+  // 1) Native menu, menuitem, dialog & sidebar styles stay untouched in streamlined style.css
+  assert.equal(styleCss.includes('[role="menu"]'), false, 'Streamlined style.css leaves native [role="menu"] untouched');
+  assert.equal(styleCss.includes('sidebar-navigation-items'), false, 'Streamlined style.css leaves native sidebar untouched');
   assert.equal(styleCss.includes('.ag-cs-hist-search'), false, 'Dead replica CSS .ag-cs-hist-search must be removed from production style.css');
   assert.ok(replicaCss.includes('.ag-cs-hist-search'), 'workbench/replica.css must hold .ag-cs-hist-search');
 
-  // 2) Narrow collapsed sidebarNavFold CSS + sidebarRestyle=false gate in settings-panel & enhancer
-  assert.ok(styleCss.includes('[data-ag-cs-sidebar-collapsed="1"]'), 'style.css must handle collapsed sidebar state');
-  assert.ok(styleCss.includes('[data-testid="sidebar-navigation-items"] :is(button,a,.ag-cs-sb-more-btn)'), 'Collapsed narrow sidebar must center .ag-cs-sb-more-btn as 36x36 icon');
-  assert.ok(styleCss.includes('.ag-cs-sb-more-lbl,.ag-cs-sb-more-chev){display:none !important;}'));
-
-  // settings-panel dims sidebarNavFold when sidebarRestyle is false
+  // 2) sidebarNavFold option is omitted from streamlined settings-panel
   const prevWin = globalThis.window;
   const prevDoc = globalThis.document;
   const prevLs = globalThis.localStorage;
@@ -623,17 +617,14 @@ test('Redteam P1-2 & P1-3 & P0-1(ui-runtime): style.css exclusions/contrasts, si
       runGuardedMut: (fn) => fn(),
     });
     const navFoldRow = dlg.querySelector('[data-ag-cs-row="sidebarNavFold"]');
-    assert.ok(navFoldRow);
-    assert.equal(navFoldRow.style.opacity, '0.55', 'sidebarNavFold row must dim when parent sidebarRestyle=false');
-    assert.equal(navFoldRow.getAttribute('data-ag-cs-dimmed'), '1');
+    assert.equal(navFoldRow, null, 'Streamlined settings must omit sidebarNavFold');
   } finally {
     if (prevWin === undefined) delete globalThis.window; else globalThis.window = prevWin;
     if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc;
     if (prevLs === undefined) delete globalThis.localStorage; else globalThis.localStorage = prevLs;
   }
 
-  // host-workbench-enhancer syncSidebarOverflowTools also honors sidebarRestyle=false gate
+  // host-workbench-enhancer syncSidebarOverflowTools stays disabled when sidebarNavFold is off
   assert.ok(enhancerMod);
-  assert.ok(uiRuntimeSrc.includes("msLastHostSleep !== chatSleep"), 'ui-runtime syncCrab must perform bidirectional cached hostSleep sync');
-  assert.equal(/onWinBlur[\s\S]{0,400}host-sleep/.test(uiRuntimeSrc), false, 'window.blur must NOT trigger host-sleep VRAM wipe');
+  assert.equal(uiRuntimeSrc.includes('msLastHostSleep !== chatSleep'), true, 'ui-runtime preserves hostSleep tracking');
 });

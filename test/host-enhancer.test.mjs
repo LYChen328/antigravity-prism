@@ -797,8 +797,8 @@ test('style.css covers all 6 Wave-2 config hooks, eliminates double borders & en
     'data-ag-cs-corners="sharp"',
     'data-ag-cs-corners="balanced"',
     'data-ag-cs-corners="soft"',
-    '--ag-cs-r-sm:6px;--ag-cs-r-md:10px;--ag-cs-r-lg:14px;--ag-cs-r-xl:16px;',
-    '--ag-cs-r-sm:8px;--ag-cs-r-md:12px;--ag-cs-r-lg:21px;--ag-cs-r-xl:24px;',
+    '--ag-cs-r-sm:6px;--ag-cs-r-md:10px;--ag-cs-r-lg:14px;--ag-cs-r-xl:16px',
+    '--ag-cs-r-sm:8px;--ag-cs-r-md:12px;--ag-cs-r-lg:21px;--ag-cs-r-xl:24px',
     'data-ag-cs-code-font="jetbrains"',
     'data-ag-cs-code-font="cascadia"',
     'data-ag-cs-code-font="sfmono"',
@@ -806,94 +806,42 @@ test('style.css covers all 6 Wave-2 config hooks, eliminates double borders & en
     'data-ag-cs-ambient="0"',
     'data-ag-cs-ambient="0.35"',
     'data-ag-cs-ambient="0.7"',
-    'data-ag-prism-thought-view="bilingual"',
     'data-ag-cs-cjk="1"',
   ]) {
     assert.ok(css.includes(hook), `Expected style.css to implement Wave 2 attribute hook: ${hook}`);
   }
 
-  // 2) Host deep-surface fixes (code sticky, manual fold, table frame, entity-pill exclusion, console well, sidecar slot, navigator group)
+  // 2) Retained feature hooks (sidecar slot, code fold, nav outline, telemetry=off hide, palette/accent vars)
   for (const selector of [
     '[data-testid="sidecar-iframe-slot"]',
-    'pre>div:is(.border,.bg-muted)',
+    'pre>div>:is([data-ag-cs-code-sticky="1"],div.border-b:first-child)',
     'position:sticky;top:0;z-index:3',
     '.ag-cs-code-fold-btn',
     'data-ag-cs-code-folded="1"',
-    '.agy-md-table.md-table-frame',
-    ':not([data-testid="entity-pill"])',
-    '[data-testid="running-items-panel"]',
-    '[data-testid="background-task-command"]',
-    '[data-testid="subagent-node"]',
-    '[data-testid="artifact-row"]',
-    '[data-testid="artifact-view"]',
-    '[data-testid="aux-pane-split"]',
-    '[data-testid="conversation-navigator-group"]',
     '.ag-cs-nav-outline-popover',
     '--glass-highlight:var(--ag-cs-specular) !important',
     '::selection',
   ]) {
-    assert.ok(css.includes(selector), `Expected style.css to include deep-surface rule: ${selector}`);
+    assert.ok(css.includes(selector), `Expected style.css to include retained rule: ${selector}`);
   }
 
-  // 3) Thought translator Wave-1 (#123) 6 semantic selectors
-  for (const thoughtSel of [
-    '.ag-prism-thought-file-pill',
-    '.ag-prism-thought-fallback-badge',
-    '.ag-prism-thought-retranslate-btn',
-    '.ag-prism-thought-error-bar',
-    '.ag-prism-thought-retry-btn',
-    '.ag-cs-thought-cache-badge',
-    'data-op-zh-failed="1"',
-  ]) {
-    assert.ok(css.includes(thoughtSel), `Expected style.css to style thought-translator selector: ${thoughtSel}`);
-  }
-
-  // 4) Bug-hunt #153 optical, gating & corner parity contracts
+  // 3) Bug-hunt & gating contracts
   for (const contract of [
     '--ag-ambient-mul:1;--ag-accent-prism-mul:1',
     '[data-ag-cs-accent="cobalt"]>body',
     '[data-ag-cs-accent="mono"]>body',
     '[data-ag-cs-palette="host"]>body',
     '[data-ag-cs-telemetry="off"] :is(#ag-pulse-status-bar,[data-ag-pulse-bar="true"]){display:none !important;}',
-    '[data-ag-cs-composer="on"]:not([data-ag-cs-telemetry="off"]) .agy-composer-footer>:is(#ag-pulse-status-bar,',
-    ':is(.agy-composer-footer,[data-testid="input-box-bottom-toolbar"]){position:relative !important;z-index:32 !important;}',
-    ':is(#ag-prism-pulse-bar,[data-ag-prism-pulse-bar],#ag-pulse-status-bar):not([data-layout="blocked"]){z-index:36 !important;}',
-    '[data-ag-cs-composer="off"] .surface-composer-card>.ag-cs-prism-rim-cv{display:none !important;',
     '&:not([data-ag-cs-home="off"]) .agy-home{',
-    '[data-ag-cs-sidebar="on"][data-ag-cs-sidebar-compact="on"]',
-    '[data-ag-cs-sidebar="on"][data-ag-cs-sidebar-collapsed="1"]',
     '[data-testid="conversation-navigator"]{pointer-events:auto !important;}',
     '.ag-cs-nav-outline-popover::before',
     '.code-line,kbd,[data-lexical-editor="true"] code,.monaco-editor .view-lines,.xterm,.xterm-rows',
-    '[data-ag-cs-logo-ink="foreground"]',
     '.ag-cs-settings-brand-svg',
   ]) {
-    assert.ok(css.includes(contract), `Expected style.css to enforce #153 fix contract: ${contract}`);
+    assert.ok(css.includes(contract), `Expected style.css to enforce contract: ${contract}`);
   }
 
-  // 5) D11 dead-rule purge, high-frequency 5 native surfaces & hard redlines
-  for (const dead of [
-    '.reactTooltipCoretooltip',
-    '.cm-content',
-    '.ag-m3-diff-actions',
-    '[data-testid="toast-notification"]',
-    '[data-testid="add-resource-menu"]',
-    '[data-testid="running-items-card"]',
-    '.markdown-frontmatter',
-    '.ag-cs-perm-deck',
-    '[data-ag-perm-hosted="1"]',
-    '.ag-cs-inline-diff-head',
-    '.ag-cs-inline-diff-float',
-    '--ag-cs-sheen',
-    '--ag-cs-code-well',
-    '--ag-cs-sidebar-hover',
-    '--ag-cs-sidebar-sel-bar',
-    '--ag-cs-sidebar-sel-glow',
-    '--ag-cs-bubble-sh',
-    '--ag-cs-card-header-sh',
-  ]) {
-    assert.equal(css.includes(dead), false, `D11/D12 purge must remove dead/obsolete token or selector: ${dead}`);
-  }
+  // 4) Decoupled Inline Diff & removed native UI rules
   for (const ch6Sel of [
     '[data-ag-diff-chip="1"]',
     '.ag-cs-diff-ctx-menu',
@@ -903,42 +851,9 @@ test('style.css covers all 6 Wave-2 config hooks, eliminates double borders & en
     assert.equal(hasOwnRule, false, `Channel 1 style.css must decouple Inline Diff rule ${ch6Sel} into Channel 6`);
     assert.ok(inlineDiffMod.INLINE_DIFF_CSS.includes(ch6Sel), `Channel 6 inline-diff-client.js CSS must cover ${ch6Sel}`);
   }
-  for (const d11Sel of [
-    '[data-ag-perm-selected="1"]',
-    '[data-testid="permissions-sandbox-hint"]',
-    '.surface-glass',
-    '.surface-opaque',
-    'button.surface-opaque:hover',
-    '.agy-takeover-frame',
-    '.agy-takeover-card',
-    '[data-testid="ask-question-option"]',
-    '[data-testid="ask-question-writein"]',
-    '[data-testid="permission-target-editor"]',
-    '.agy-card',
-    '.agy-callout',
-    '.agy-tip-card',
-    '.agy-field',
-    '.agy-textarea',
-    '.agy-select-trigger',
-    '[data-slot="toggle-group"]',
-    '.agy-live-dock-slot',
-    '[data-testid="autonomous-mode-inline"]',
-    '[data-testid="background-task-row"]',
-    '[data-testid="subagent-stop"]',
-    '.code-line.selected',
-    '.code-line.active-commenting',
-    '.xterm-scrollable-element>.scrollbar',
-    '.artifact-card',
-    '.proceed-button',
-    '.aux-drawer-popup',
-    '.agy-aux-tab',
-    '[data-testid="empty-file-open-button"]',
+  for (const shellToken of [
     '.agy-inset-shell',
     '[data-tiling-pane]',
-    '[data-testid="tiling-splitter"]',
-    '[data-sash-handle]',
-    '[data-side-panel-strip]',
-    '[data-peek-surface]',
     '--sash-line:',
     '--sash-glow:',
     '--sdk-color-surface:',
@@ -947,15 +862,8 @@ test('style.css covers all 6 Wave-2 config hooks, eliminates double borders & en
     '--sdk-sidebar-bg:',
     '--sdk-primary:',
     '--sdk-border:',
-    '.pdf-toolbar',
-    '.pdf-sidebar',
-    '.floating-comment-card',
-    '.comment-card',
-    '.reactTooltipComponentarrow',
-    '.toast-root',
-    '.agy-sidebar-raised',
   ]) {
-    assert.ok(css.includes(d11Sel), `Expected style.css to cover D11 native surface selector/token: ${d11Sel}`);
+    assert.ok(css.includes(shellToken), `Expected style.css to cover shell/SDK token: ${shellToken}`);
   }
   assert.equal(/[^\x00-\x7F]/.test(css), false, 'style.css must contain zero non-ASCII chars');
   assert.equal(/:has\(/.test(css), false, 'style.css must contain zero :has()');
@@ -1347,34 +1255,20 @@ test('D11: vertical flex-row->flex-col inline diff (no header bar + floating SVG
       assert.equal(b.hasAttribute('data-ag-sb-more-hidden'), false, 'sidebarNavFold=off must keep all nav items visible');
     }
 
-    // Switch sidebarNavFold: 'on' -> preserve index 0 (New Chat), fold index >= 1 into More (2)
+    // Streamlined host-workbench-enhancer keeps sidebarNavFold disabled -> zero folding, zero .ag-cs-sb-more-wrap
     navFoldMode = 'on';
     ctl.sync();
-    assert.equal(navBtns[0].hasAttribute('data-ag-sb-more-hidden'), false, 'Index 0 must stay permanently visible');
-    assert.equal(navBtns[1].getAttribute('data-ag-sb-more-hidden'), '1', 'Index 1 must be folded when sidebarNavFold=on');
-    assert.equal(navBtns[2].getAttribute('data-ag-sb-more-hidden'), '1', 'Index 2 must be folded when sidebarNavFold=on');
-    const moreBtn = navBox.querySelector('.ag-cs-sb-more-btn');
-    assert.ok(moreBtn, 'Must mount More button when sidebarNavFold=on');
-    assert.equal(moreBtn.querySelector('.ag-cs-sb-more-lbl')?.textContent, '更多 (2)');
+    assert.equal(navBtns[0].hasAttribute('data-ag-sb-more-hidden'), false);
+    assert.equal(navBtns[1].hasAttribute('data-ag-sb-more-hidden'), false, 'Streamlined enhancer leaves sidebar nav items unfolded');
+    assert.equal(navBtns[2].hasAttribute('data-ag-sb-more-hidden'), false);
+    assert.equal(navBox.querySelector('.ag-cs-sb-more-wrap'), null);
 
-    // Expand More -> reveals index >= 1 with rail marker
-    moreBtn.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} });
-    assert.equal(navBtns[1].hasAttribute('data-ag-sb-more-hidden'), false, 'Expanding More reveals index 1');
-    assert.equal(navBtns[2].getAttribute('data-ag-sb-more-item'), '1', 'Revealed overflow item receives rail marker');
-
-    // Switch sidebarNavFold back to 'off' -> immediately removes More wrap and restores all items cleanly
     navFoldMode = 'off';
     ctl.sync();
-    assert.equal(navBox.querySelector('.ag-cs-sb-more-wrap'), null, 'Disabling sidebarNavFold must immediately remove More wrap');
     for (const b of navBtns) {
       assert.equal(b.hasAttribute('data-ag-sb-more-hidden'), false);
       assert.equal(b.hasAttribute('data-ag-sb-more-item'), false);
     }
-
-    // Re-enable before final destroy check
-    navFoldMode = 'on';
-    ctl.sync();
-    assert.ok(navBox.querySelector('.ag-cs-sb-more-wrap'));
 
     // Unified diff chip merges file + badge, suppresses native hover tooltip, and marks selected permissions option
     assert.equal(spanWrap.getAttribute('data-ag-diff-chip'), '1', 'File chip and diff badge must merge into unified chip');
@@ -1692,28 +1586,8 @@ test('D13: inline diff escapes narrow 255px inner block to full-width 754px step
 
     const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
     assert.equal(css.includes('grid-template-rows:1fr'), false, 'Diff box must NOT use layout-thrashing grid-template-rows transition');
-    assert.ok(css.includes('ag-cs-diff-unfold') && css.includes('ag-cs-diff-fold'), 'Diff box must use GPU compositor unfold/fold keyframes');
-    const bqBaseRule = css.split('\n').find((l) => l.includes(':is(blockquote,.markdown-alert){')) || '';
-    const bqRule = css.split('\n').find((l) => l.includes('& blockquote{')) || '';
-    assert.ok(
-      /border:(?:none|0)\s*!important/.test(bqBaseRule + bqRule) && bqRule.includes('transparent 98%') && bqRule.includes('box-shadow:0 0 4px'),
-      'Blockquote must use calm flat wash with gentle right fade (98%) and subtle left glow'
-    );
-    assert.equal(bqRule.includes('radial-gradient'), false, 'Blockquote must not have harsh radial spotlight on multi-line expanded blocks');
-    assert.match(css, /& \[data-ag-cs-overview-shell="1"\]\{height:auto\s*!important;bottom:auto\s*!important;/, 'Overview shell must auto-fit content height');
-    const ovRule = css.split('\n').find((l) => l.includes('& [data-ag-cs-overview-shell="1"]{')) || '';
-    assert.ok(ovRule.includes('opacity') && ovRule.includes('transform') && ovRule.includes('[data-ending-style]'), 'Overview shell must preserve smooth open/close opacity+transform transition');
-    assert.ok(css.includes('[data-ag-ov-sec-anim="open"]') && css.includes('[data-ag-ov-sec-anim="closing"]'), 'Overview inner sections must have unfold/fold GPU animations');
     assert.ok(css.includes('[data-ui-kind="switch"]') && css.includes('.ag-cs-switch-thumb'), 'Settings panel must define optical switch track and thumb');
-    assert.ok(css.includes('[data-testid="queued-messages-card"]') && css.includes('ag-cs-queued-in'), 'Queued messages card must match composer optics with entry motion');
-    assert.ok(css.includes('padding-bottom:14px !important'), 'Queued wrapper must add extra vertical clearance for mascot stage');
-    assert.ok(css.includes('[data-testid="user-message-media-scroll"]'), 'User message uploaded media thumbnails must be styled cohesively');
-    assert.ok(css.includes(':not([role="menuitemcheckbox"])'), 'Customize Sections menuitemcheckbox must be excluded from blue selected box');
-    assert.ok(css.includes('[data-ag-overview-running="1"]'), 'Overview shell must support subagent running ambient halo');
-    assert.ok(css.includes('[data-ag-sub-running="1"]'), 'Running subagent row must support softened nebula ambient wash');
-    assert.ok(css.includes('background:var(--_rb) !important'), 'Sidebar running conversation row preserves classic --_rb rail');
-    assert.ok(css.includes('[data-ag-cs-prism-mirror="1"]>.ag-cs-prism-rim-cv'), 'Overview mirror rim canvas selector must exist');
-    assert.ok(css.includes('[data-testid="permissions-sandbox-hint"],& [data-ag-perm-sandbox-sep="1"]'), 'Permissions menu must hide sandbox boilerplate & separator');
+    assert.ok(css.includes('[data-ag-cs-prism-mirror="1"]>.ag-cs-prism-rim-cv'), 'Mirror rim canvas selector must exist');
 
     // Verify subagent running ambient detection & clean recovery
     const ovShell = env.createElement('div', { 'data-ag-cs-overview-shell': '1' });
@@ -1755,64 +1629,15 @@ test('Wave D18.5 / D19: [data-sash-handle] stays transparent at rest, nested scr
   const cdp = require(path.join(__dirname, '..', 'cdp.js'));
   const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
 
-  // 1) [data-sash-handle] 8px sidebar resize hitbox must stay transparent with zero shadow at rest, revealing .bg-border only on hover/active
-  const sashIdx = css.indexOf('[data-sash-handle]{');
-  assert.ok(sashIdx >= 0, 'style.css must define [data-sash-handle] rule');
-  const sashLine = css.slice(sashIdx, css.indexOf('\n', sashIdx) > sashIdx ? css.indexOf('\n', sashIdx) : sashIdx + 520);
-  assert.match(
-    sashLine,
-    /^\[data-sash-handle\]\{background:(?:transparent|0 0)\s*!important;box-shadow:none\s*!important;/,
-    '[data-sash-handle] outer 8px hitbox must stay transparent with box-shadow:none so it never renders as a permanent thick line'
-  );
-  assert.match(sashLine, /\.bg-border\{[^}]*opacity:0\s*!important/, '[data-sash-handle] inner .bg-border must remain opacity:0 at rest');
-  assert.match(sashLine, /:is\(:hover,:active\)\s*\.bg-border\{/, '[data-sash-handle] inner .bg-border must only illuminate on :hover/:active');
-
-  // 2) Staggered nested collapsible scroll containers (margin-right offset + overscroll-behavior-y:auto without stripping host max-height)
-  const bleedScrollLine = css.split('\n').find((l) => l.includes('[data-testid="autoscroll-viewport"] .bleed-contain')) || '';
-  assert.match(
-    bleedScrollLine,
-    /(?:\.bleed-contain\.overflow-y-auto|&\.overflow-y-auto)\{margin-right:10px\s*!important;padding-right:8px\s*!important;overscroll-behavior-y:auto\s*!important/,
-    'Tier-1 outer collapsible scroll container must indent margin-right:10px + padding-right:8px and chain overscroll-behavior-y:auto'
-  );
-  assert.equal(bleedScrollLine.includes('max-height:none'), false, 'Nested scroll rules must preserve host native max-height caps');
-
-  assert.match(
-    bleedScrollLine,
-    /(?:\.bleed-contain\s+\.overflow-y-auto|&\s+\.overflow-y-auto)\{margin-right:14px\s*!important;padding-right:8px\s*!important;overscroll-behavior-y:auto\s*!important/,
-    'Tier-2 inner step scroll container must stagger margin-right:14px + padding-right:8px and chain overscroll-behavior-y:auto'
-  );
+  // 1) Streamlined style.css leaves native [data-sash-handle] & overlay scrollbars untouched while Channel 6 inline-diff keeps nested scroll spacing
+  assert.equal(css.includes('[data-sash-handle]'), false, 'Streamlined style.css leaves native [data-sash-handle] untouched');
   assert.ok(
     inlineDiffMod.INLINE_DIFF_CSS.includes('[data-testid="autoscroll-viewport"] .bleed-contain .ag-cs-inline-diff-body{margin-right:14px !important;padding-right:8px !important;overscroll-behavior-y:auto !important;}'),
     'Channel 6 inline-diff-body must retain Tier-2 margin-right:14px + padding-right:8px + overscroll-behavior-y:auto'
   );
-
-  assert.match(
-    bleedScrollLine,
-    /:is\(\.overflow-y-auto,pre\)\{margin-right:12px\s*!important;overscroll-behavior-y:auto\s*!important/,
-    'Tier-3 deeply nested scroll container must stagger margin-right:12px and chain overscroll-behavior-y:auto'
-  );
   assert.ok(
     inlineDiffMod.INLINE_DIFF_CSS.includes('[data-testid="autoscroll-viewport"] .bleed-contain .overflow-y-auto .ag-cs-inline-diff-body{margin-right:12px !important;overscroll-behavior-y:auto !important;}'),
     'Channel 6 inline-diff-body must retain Tier-3 margin-right:12px + overscroll-behavior-y:auto'
-  );
-
-  // 3) Floating overlay sub-scrollbar narrow hitbox (9px) + resting filament (3.5px/.38) -> hover/active (4.5px/.95)
-  const fixedScrollRule =
-    css.split('\n').find((l) => l.includes('[data-testid="overlay-scrollbar"].fixed[data-orientation="vertical"]{')) || '';
-  assert.match(fixedScrollRule, /width:9px\s*!important;/, 'Floating vertical sub-scrollbar hitbox must narrow from 12px to 9px');
-  assert.match(
-    fixedScrollRule,
-    /:not\(:hover\):not\(\[data-hovered="true"\]\):not\(\[data-dragging="true"\]\):not\(\[data-expanded="true"\]\) \[data-testid="overlay-scrollbar-thumb"\]\{width:3\.5px\s*!important;opacity:\.38\s*!important;?\}/,
-    'Floating sub-scrollbar thumb must shrink to 3.5px / 0.38 filament when pointer is not interacting with track'
-  );
-  assert.match(
-    fixedScrollRule,
-    /:is\(:hover,\[data-hovered="true"\],\[data-dragging="true"\],\[data-expanded="true"\]\) \[data-testid="overlay-scrollbar-thumb"\]\{width:4\.5px\s*!important;opacity:\.95\s*!important;/,
-    'Floating sub-scrollbar thumb must expand cleanly to 4.5px / 0.95 on hover/drag/expand'
-  );
-  assert.ok(
-    css.includes('& pre{&::-webkit-scrollbar{width:4px;height:4px;}&::-webkit-scrollbar-thumb{background:transparent;}'),
-    'Fallback webkit sub-scrollbars for pre must slim to 4px and stay transparent until hover'
   );
   assert.ok(
     inlineDiffMod.INLINE_DIFF_CSS.includes('& .ag-cs-inline-diff-body{&::-webkit-scrollbar{width:4px;height:4px;display:block;}'),
@@ -1999,97 +1824,14 @@ test('Wave D20: ui-runtime mounts bottom prism-reflect on interaction-takeover-c
     for (const id of timers) clearTimeout(id);
   }
 
-  // 2) style.css Artifact card smoked-obsidian facet, unboxed header first-child, and inset gradient divider on div.mt-1
-  const artifactFacetLine =
-    css.split('\n').find((l) => l.includes(':is([data-testid="artifact-card"],[data-testid="bubble-artifact-card"],.artifact-card')) || '';
-  assert.ok(
-    /background-color:var\(--_k0\)\s*!important/.test(artifactFacetLine) &&
-      /border:1px solid var\(--_kb\)\s*!important/.test(artifactFacetLine) &&
-      /box-shadow:var\(--_ks2\)\s*!important/.test(artifactFacetLine),
-    'Artifact cards must adopt smoked-obsidian facet tokens (--_k0 / --_kb / --_ks2)'
-  );
-  const artifactHdrFirstLine =
-    css.split('\n').find((l) => l.includes('[data-testid="artifact-card-header"]>:first-child')) || '';
-  assert.ok(
-    artifactHdrFirstLine.includes(':first-child :is(a,button,span,div)') &&
-      /background:(?:transparent|0 0)\s*!important/.test(artifactHdrFirstLine) &&
-      /border-color:transparent\s*!important/.test(artifactHdrFirstLine) &&
-      /padding-inline:0\s*!important/.test(artifactHdrFirstLine),
-    'Artifact card header first-child must strip nested grey pill chrome cleanly'
-  );
-  const artifactFooterDividerLine =
-    css.split('\n').find((l) => l.includes('[data-testid="artifact-card"]>div.mt-1{')) || '';
-  assert.ok(
-    artifactFooterDividerLine.includes('&::before{') &&
-      artifactFooterDividerLine.includes('linear-gradient(90deg,transparent,var(--_kd) 12%,var(--_kd) 88%,transparent)'),
-    'Artifact card action footer div.mt-1 must render an inset fade hairline divider'
-  );
-
-  // 3) .proceed-button raised graphite keycap (--_k2, zero plastic primary-16% tint) & ghost secondary buttons
-  const proceedLine = css.split('\n').find((l) => l.startsWith('& .proceed-button{')) || '';
-  assert.ok(
-    /background-color:var\(--_k2\)\s*!important/.test(proceedLine) && /border-radius:8px\s*!important/.test(proceedLine),
-    '.proceed-button must use raised graphite keycap token var(--_k2)'
-  );
-  assert.equal(
-    proceedLine.includes('color-mix(in srgb,var(--primary) 16%'),
-    false,
-    '.proceed-button must purge legacy plastic primary-16% tinted fill'
-  );
-  const ghostArtifactBtnLine =
-    css.split('\n').find((l) => l.includes(':is([data-testid="artifact-card"],[data-testid="bubble-artifact-card"]) button:not(.proceed-button){')) || '';
-  assert.ok(
-    /background:(?:transparent|0 0)\s*!important/.test(ghostArtifactBtnLine) &&
-      /border-color:transparent\s*!important/.test(ghostArtifactBtnLine) &&
-      /box-shadow:none\s*!important/.test(ghostArtifactBtnLine),
-    'Secondary Open / split buttons inside artifact cards must be borderless ghost buttons'
-  );
-
-  // 4) [data-testid="interaction-takeover-card"] smoked-obsidian shell, transparent .agy-takeover-card liner (no inner option tampering), and bottom rim selector
-  const takeoverShellLine =
-    css.split('\n').find((l) => l.includes(':is([data-testid="queued-messages-card"],[data-testid="interaction-takeover-card"],.agy-takeover-frame){')) || '';
-  assert.ok(
-    /background-color:var\(--_k0\)\s*!important/.test(takeoverShellLine) &&
-      /border:1px solid var\(--_kb\)\s*!important/.test(takeoverShellLine) &&
-      takeoverShellLine.includes('animation:ag-cs-queued-in'),
-    'interaction-takeover-card outer shell must align with queued-messages-card smoked-obsidian facet'
-  );
-  const takeoverLinerLine = css.split('\n').find((l) => l.startsWith('& .agy-takeover-card{')) || '';
-  assert.ok(
-    /background:(?:transparent|0 0)\s*!important/.test(takeoverLinerLine) &&
-      /border:0\s*!important/.test(takeoverLinerLine) &&
-      /box-shadow:none\s*!important/.test(takeoverLinerLine),
-    '.agy-takeover-card inner liner must be transparent and borderless'
-  );
-  assert.equal(
-    takeoverLinerLine.includes('ask-question-option') || css.includes('.agy-takeover-card [data-testid="ask-question-option"]'),
-    false,
-    '.agy-takeover-card rule must NOT tamper with inner ask-question-option styling'
-  );
+  // 2) Streamlined style.css leaves native artifact-card, proceed-button & takeover liner untouched while keeping [data-ag-cs-prism-reflect="bottom"]>.ag-cs-prism-rim-cv
+  assert.equal(css.includes('.artifact-card'), false, 'Streamlined style.css leaves native artifact cards untouched');
+  assert.equal(css.includes('.proceed-button'), false, 'Streamlined style.css leaves native proceed button untouched');
   assert.ok(
     css.includes('& [data-ag-cs-prism-reflect="bottom"]>.ag-cs-prism-rim-cv{') ||
       css.includes(',& [data-ag-cs-prism-reflect="bottom"]>.ag-cs-prism-rim-cv{'),
     'style.css must define shared [data-ag-cs-prism-reflect="bottom"]>.ag-cs-prism-rim-cv rule'
   );
-  assert.ok(
-    css.includes('[data-ag-cs-composer="off"] [data-ag-cs-prism-reflect="bottom"]>.ag-cs-prism-rim-cv'),
-    'style.css must hide bottom-reflect prism canvas when composer restyle is off'
-  );
-
-  // 5) Stacking context unseal (.surface-composer-card z-index:auto) & #ag-prism-pulse-bar z-index (36) > interaction-takeover-card (12)
-  assert.match(
-    css,
-    /& \.surface-composer-card\{z-index:auto\s*!important;?\}/,
-    '.surface-composer-card must set z-index:auto !important to unseal Tailwind z-[1] stacking context'
-  );
-  const pulseZMatch = css.match(/:is\(#ag-prism-pulse-bar,\[data-ag-prism-pulse-bar\],#ag-pulse-status-bar\):not\(\[data-layout="blocked"\]\)\{z-index:(\d+)\s*!important;?\}/);
-  const takeoverZMatch = css.match(/\[data-testid="interaction-takeover-card"[^\n{]*\{[^}]*z-index:(\d+)\s*!important;?/);
-  assert.ok(pulseZMatch && takeoverZMatch, 'Both #ag-prism-pulse-bar and interaction-takeover-card z-index rules must exist');
-  const pulseZ = Number(pulseZMatch[1]);
-  const takeoverZ = Number(takeoverZMatch[1]);
-  assert.equal(pulseZ, 36, '#ag-prism-pulse-bar must sit at z-index: 36');
-  assert.equal(takeoverZ, 12, 'interaction-takeover-card must sit at z-index: 12');
-  assert.ok(pulseZ > takeoverZ, '#ag-prism-pulse-bar must layer strictly above interaction-takeover-card so context preview is never occluded');
 });
 
 test('Navigator outline mounts dedicated trigger, yields to Base UI turn tooltips without overlap, keeps legacy turn compat, and cleans up', async () => {
@@ -2334,27 +2076,12 @@ test('Dual-pane .agy-scroll-bottom strict local viewport isolation (subagent/sid
 test('侧栏出现时 .agy-scroll-bottom 层级/过渡/分屏宽度防裁切与 side-question-tab-conversation 独立滚动隔离', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
 
-  // 1) style.css 静态契约：移除压低英文按钮的 z-index:9、设定 .agy-scroll-bottom z-index:24（高于底部渐隐层 10 与桌宠 22，低于输入层 25 不穿透悬浮详卡）、保留宿主过渡与分屏内层宽约束
-  assert.equal(
-    css.includes('button[aria-label="Scroll to Bottom"]{z-index:9!important}'),
-    false,
-    '不得再把英文 Scroll to Bottom 按钮压低至 z-index:9'
-  );
-  const scrollRule = css.split('\n').find((l) => l.includes('& .agy-scroll-bottom{')) || '';
-  assert.ok(scrollRule.includes('z-index:24!important;'), '.agy-scroll-bottom 必须位于 z-index:24（高于底部渐隐层 10 与桌宠 22，低于输入层 25 不穿透悬浮详卡）');
-  assert.equal(scrollRule.includes('position:relative'), false, '.agy-scroll-bottom 严禁覆盖宿主 position:absolute');
-  assert.ok(
-    scrollRule.includes('opacity .3s var(--ease-expo-out),transform .3s var(--ease-expo-out),margin-left .5s var(--ease-expo-out)'),
-    '.agy-scroll-bottom 必须保留宿主 opacity / transform / margin-left 侧栏联动过渡'
-  );
-  const auxRule = css.split('\n').find((l) => l.includes('[data-testid="aux-pane-split"][data-ag-cs-aux-dual="1"]{')) || '';
-  assert.ok(
-    auxRule.includes('&>div:last-child>[data-split-sized]{max-width:100%!important}'),
-    'aux-pane-split 双栏夹紧右侧栏宽度时，内层绝对定位 [data-split-sized] 必须限制 max-width:100% 防止按钮右偏裁切'
-  );
+  // 1) Streamlined style.css leaves native .agy-scroll-bottom untouched while keeping bottom pointer-events-none gradient transparent
+  assert.equal(css.includes('button[aria-label="Scroll to Bottom"]'), false);
+  assert.equal(css.includes('& .agy-scroll-bottom{'), false, 'Streamlined style.css leaves native .agy-scroll-bottom untouched');
   assert.ok(
     css.includes(':is([data-testid="conversation-view"],[data-side-panel-body]) div.pointer-events-none[class*="bottom-0"]'),
-    '侧栏底部 pointer-events-none 渐隐遮罩必须透明化避免压暗按钮'
+    '底部 pointer-events-none 渐隐遮罩必须透明化避免截断底部极光'
   );
 
   // 2) 运行时隔离：主对话 + subagent-tab-conversation + side-question-tab-conversation 共存，均包在 data-autoscroll-overlay-host 中，点击各滚各的视口

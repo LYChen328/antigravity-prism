@@ -241,8 +241,8 @@ test('workbench & host runtime enforce GPU compositor optimization, 32% aura hei
   assert.ok(src.includes('ag-v2-conv-aura') && src.includes('ag-v2-conv-glow'));
 
   // 2. Host style.css & ui-runtime.js performance & compatibility contracts
-  assert.match(hostCssSrc, /\[data-testid="send-button"\] svg\{display:none\s*!important;?\}/);
-  assert.ok(hostCssSrc.includes('[data-testid="input-cancel-button"]::before'));
+  assert.equal(hostCssSrc.includes('[data-testid="send-button"]'), false, 'Streamlined style.css leaves native send button untouched');
+  assert.equal(hostCssSrc.includes('[data-testid="input-cancel-button"]'), false, 'Streamlined style.css leaves native cancel button untouched');
   assert.ok(runtimeSrc.includes('enterIdleSleep()'), 'ui-runtime.js ripple must support 0fps true idle sleep');
   assert.ok(runtimeSrc.includes('enterAuraSleep()'), 'ui-runtime.js conversation aura must support 0fps true idle sleep');
   assert.ok(runtimeSrc.includes('CONV_AURA_HEIGHT_RATIO = 0.32'), 'ui-runtime.js must shrink conversation aura canvas to 32% height');
@@ -268,7 +268,9 @@ test('workbench & host runtime enforce GPU compositor optimization, 32% aura hei
   assert.ok(htmlSrc.includes('data-wb-scene="m3lab"'), 'index.html must expose M3 true-CSS surface lab scene');
   assert.ok(htmlSrc.includes('href="/shared/style.css"'), 'index.html must link /shared/style.css for true-CSS M3 preview');
   assert.ok(src.includes('buildM3LabSceneHtml') && src.includes('syncLiveStyleCss'), 'app.js must implement true-CSS M3 surface lab');
-  assert.ok(hostCssSrc.includes('--ag-cs-tonal-0') && hostCssSrc.includes('.agy-fastpick') && hostCssSrc.includes('.agy-toast'), 'style.css must define M3 tonal tokens and 4 dead-zone surfaces');
+  assert.ok(hostCssSrc.includes('--ag-cs-tonal-0'), 'style.css must define M3 tonal tokens');
+  assert.equal(hostCssSrc.includes('.agy-fastpick'), false, 'Streamlined style.css leaves native fastpick untouched');
+  assert.equal(hostCssSrc.includes('.agy-toast'), false, 'Streamlined style.css leaves native toast untouched');
   let badCssChars = 0;
   for (let i = 0; i < hostCssSrc.length; i++) {
     const code = hostCssSrc.charCodeAt(i);

@@ -420,9 +420,9 @@ test('settings-panel schema, scene presets, strict apiKey-stripping JSON export,
   assert.deepEqual(PRISM_SETTINGS_SCHEMA.autoArchiveOnExit.allowed, [true, false]);
   assert.equal(PRISM_SETTINGS_SCHEMA.autoArchiveOnExit.default, false);
   assert.deepEqual(PRISM_SETTINGS_SCHEMA.effortMemory.allowed, ['on', 'off']);
-  assert.equal(PRISM_SETTINGS_SCHEMA.effortMemory.default, 'on');
+  assert.equal(PRISM_SETTINGS_SCHEMA.effortMemory.default, 'off');
   assert.deepEqual(PRISM_SETTINGS_SCHEMA.periodicModelPicker.allowed, ['on', 'off']);
-  assert.equal(PRISM_SETTINGS_SCHEMA.periodicModelPicker.default, 'on');
+  assert.equal(PRISM_SETTINGS_SCHEMA.periodicModelPicker.default, 'off');
   for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de']) {
     const ui = i18nLocales.getUiStrings(lang);
     assert.ok(typeof ui.setPeriodicPickerTitle === 'string' && ui.setPeriodicPickerTitle.trim().length > 0, `Missing setPeriodicPickerTitle for ${lang}`);
@@ -538,8 +538,8 @@ test('settings-panel schema, scene presets, strict apiKey-stripping JSON export,
   assert.equal(defaultPatch.darkAura, 'subtle');
   assert.equal(defaultPatch.darkAuraStyle, 'prism');
   assert.equal(defaultPatch.autoArchiveOnExit, false);
-  assert.equal(defaultPatch.effortMemory, 'on');
-  assert.equal(defaultPatch.periodicModelPicker, 'on');
+  assert.equal(defaultPatch.effortMemory, 'off');
+  assert.equal(defaultPatch.periodicModelPicker, 'off');
   assert.equal(defaultPatch.sidebarNavFold, 'off');
   assert.equal(defaultPatch.scrollBottomMotion, 'smooth');
 
@@ -581,10 +581,10 @@ test('settings-panel schema, scene presets, strict apiKey-stripping JSON export,
 test('UX-1 / OP-5 / UX-4 / UX-9 regressions: async thought config export, tech->technical normalization, preset sidebarCompact reset, lightPreset context hints, and Effort Slider off/i18n', () => {
   const { SCENE_PRESETS, buildSanitizedConfigExport, validateImportedConfigJson } = settingsPanel;
 
-  // 1. SCENE_PRESETS ultra & eco must explicitly reset sidebarCompact: false when leaving focus
-  assert.equal(SCENE_PRESETS.focus.sidebarCompact, true);
-  assert.equal(SCENE_PRESETS.ultra.sidebarCompact, false);
-  assert.equal(SCENE_PRESETS.eco.sidebarCompact, false);
+  // 1. Streamlined SCENE_PRESETS no longer toggle removed sidebarCompact/mascot/smoothCaret options
+  assert.equal(SCENE_PRESETS.focus.sidebarCompact, undefined);
+  assert.equal(SCENE_PRESETS.ultra.sidebarCompact, undefined);
+  assert.equal(SCENE_PRESETS.eco.sidebarCompact, undefined);
 
   // 2. buildSanitizedConfigExport & validateImportedConfigJson normalize 'tech' -> 'technical', accept 'technical', and ignore unawaited Promises
   const fromPromise = buildSanitizedConfigExport({ palette: 'obsidian' }, Promise.resolve({ stylePreset: 'technical' }), '1.0.1');

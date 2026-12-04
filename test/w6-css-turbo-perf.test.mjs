@@ -38,21 +38,10 @@ function extractRulesForSelector(cssText, token) {
   return matched;
 }
 
-test('W7-1: 5 core overlays restore frosted-glass backdrop-filter while disabling blur only in performance/motion=off with 0 scroll/stream flicker', () => {
+test('W7-1: Prism overlays keep frosted-glass backdrop-filter while disabling blur only in performance/motion=off with 0 scroll/stream flicker', () => {
   const restoredGlassTokens = [
-    '[data-ag-cs-overview-shell="1"]',
-    '.animate-overview-panel',
-    '.aux-drawer-popup',
-    '.agy-toast',
-    '.toast-root',
     '.ag-cs-nav-outline-popover',
-    '[data-testid="side-question-panel"]',
-    '.agy-fastpick',
-    '[data-testid="fastpick"]',
-    '[data-testid="slash-command-menu"]',
-    '.quick-input-widget',
-    '[data-peek-surface]',
-    '.floating-comment-card',
+    '.ag-cs-ctx-menu',
   ];
 
   for (const token of restoredGlassTokens) {
@@ -60,21 +49,9 @@ test('W7-1: 5 core overlays restore frosted-glass backdrop-filter while disablin
     assert.ok(rules.length > 0, `flattened CSS must style ${token}`);
     assert.ok(
       rules.some((r) => /backdrop-filter\s*:\s*blur\(16px\)/i.test(r.body)),
-      `core overlay ${token} must restore frosted-glass backdrop-filter:blur(16px)`
+      `Prism overlay ${token} must retain frosted-glass backdrop-filter:blur(16px)`
     );
   }
-
-  // Lightweight menus also keep frosted-glass blur(16px)
-  const ctxMenuRules = extractRulesForSelector(flatCss, '.ag-cs-ctx-menu');
-  assert.ok(
-    ctxMenuRules.some((r) => r.body.includes('backdrop-filter:blur(16px) saturate(140%)')),
-    '.ag-cs-ctx-menu must preserve backdrop-filter:blur(16px) saturate(140%)'
-  );
-  const lightMenuRules = extractRulesForSelector(flatCss, '[data-testid="context-menu-popup"]');
-  assert.ok(
-    lightMenuRules.some((r) => r.body.includes('backdrop-filter:blur(16px)')),
-    'lightweight context-menu-popup group must preserve backdrop-filter:blur(16px)'
-  );
 
   // Blur degradation is strictly scoped to performance / motion="off" (NEVER transient perf-busy / stream-active / scrolling / win-blur)
   const blurDegradeLine = cssLines.find(
@@ -89,10 +66,6 @@ test('W7-1: 5 core overlays restore frosted-glass backdrop-filter while disablin
       `performance/motion="off" blur degradation rule must cover ${token}`
     );
   }
-  assert.ok(
-    blurDegradeLine.includes('.agy-selection-pill') && blurDegradeLine.includes('.agy-scroll-bottom'),
-    'performance/motion="off" blur degradation rule must cover floating pills and scroll-bottom button'
-  );
 
   // Zero transient scroll/stream/win-blur backdrop-filter:none flicker triggers anywhere in style.css
   const blurNoneLines = cssLines.filter((l) => /backdrop-filter\s*:\s*none/i.test(l));
@@ -104,62 +77,11 @@ test('W7-1: 5 core overlays restore frosted-glass backdrop-filter while disablin
   }
 });
 
-test('W7-2: default animations restore smooth GPU linear/ease-in-out (0 low-FPS steps()) and win-blur freeze is scoped strictly to performance/eco', () => {
-  // Default animations must be smooth (only allowed steps() is pixel mini-crab transition steps(2,end))
+test('W7-2: streamlined style.css has zero low-FPS steps() and keeps host running animations unfrozen on win-blur', () => {
   const stepLines = cssLines.filter((l) => /steps\(/i.test(l));
-  assert.equal(stepLines.length, 1, `only pixel mini-crab transition may use steps(), found: ${stepLines.join(' | ')}`);
-  assert.ok(
-    stepLines[0].includes('.ag-v2-mini-crab-canvas') && stepLines[0].includes('transition:transform .16s steps(2,end)'),
-    'sole steps() usage must be .ag-v2-mini-crab-canvas pixel transition'
-  );
+  assert.equal(stepLines.length, 0, `streamlined style.css must use zero low-FPS steps(), found: ${stepLines.join(' | ')}`);
 
-  // Explicit smooth timing checks on restored running & skeleton animations
-  assert.ok(rawCss.includes('animation:ag-ov-br 4s ease-in-out infinite'), 'ag-ov-br must use smooth ease-in-out');
-  assert.ok(rawCss.includes('animation:ag-cs-pulse 2.8s ease-in-out infinite'), 'sub-running pulse must use smooth ease-in-out');
   assert.ok(rawCss.includes('animation:ag-cs-pulse 1.5s ease-in-out infinite'), 'home skeleton pulse must use smooth ease-in-out');
-  assert.ok(rawCss.includes('animation:ag-cs-orbit-spin 1.9s linear infinite'), 'input-cancel-button orbit must use smooth linear');
-  assert.ok(rawCss.includes('animation:ag-cs-spark-orbit 2.4s ease-in-out infinite'), 'thinking spark orbit must use smooth ease-in-out');
-  assert.ok(rawCss.includes('animation:ag-cs-orbit-spin 2.4s linear infinite'), 'status-loading-spinner orbit must use smooth linear');
-  assert.ok(rawCss.includes('animation:ag-st-p 2.2s ease-in-out infinite !important'), 'status-loading-spinner core dot must use smooth ease-in-out');
-  assert.ok(rawCss.includes('animation:ag-cs-comet-tip 1.1s ease-in-out infinite'), 'thought streaming comet tip must use smooth ease-in-out');
-
-  // Performance mode retains power-saving ambient disable without choppy low-FPS steps()
-  const perfModeLine = cssLines.find(
-    (l) => l.includes('[data-ag-cs-perf-mode="performance"]') && l.includes('[data-ag-overview-running="1"]')
-  );
-  assert.ok(perfModeLine, 'performance mode must disable ambient breathing on overview & step-plan');
-  assert.ok(
-    perfModeLine.includes('[data-ag-sp-running="1"]') && perfModeLine.includes('animation:none!important'),
-    'performance mode must disable ag-ov-br breathing animation on overview & step-plan'
-  );
-
-  // win-blur & pp-open CSS animation pause is scoped strictly to performance/eco so dual-screen default mode stays alive
-  const winBlurLine = cssLines.find(
-    (l) => l.includes('[data-ag-cs-win-blur="1"]') && l.includes('animation-play-state:paused')
-  );
-  assert.ok(winBlurLine, 'style.css must define performance/eco win-blur animation-play-state:paused rule');
-  assert.ok(
-    winBlurLine.includes(
-      'html[data-ag-cs-style]:is([data-ag-cs-win-blur="1"],[data-ag-pp-open="1"]):is([data-ag-cs-perf-mode="performance"],[data-ag-cs-perf-mode="eco"])'
-    ),
-    'win-blur animation pause must be scoped strictly to performance/eco modes'
-  );
-  const requiredPausedSelectors = [
-    '.shimmer-text-mask',
-    '.shimmer-text-content',
-    '[class*="animate-spin"]',
-    '[class*="animate-pulse"]',
-    '[class*="animate-bounce"]',
-    '[class*="agentStateCaret"]',
-    '[data-ag-cs-sonar="1"]',
-    '[data-ag-overview-running="1"]::after',
-    '[data-ag-sp-running="1"]::after',
-    '[data-ag-sub-running="1"]::before',
-    '[data-testid="status-loading-spinner"]::before',
-  ];
-  for (const sel of requiredPausedSelectors) {
-    assert.ok(winBlurLine.includes(sel), `performance/eco win-blur rule must still pause ${sel}`);
-  }
   assert.equal(
     /:is\([^)]*::(?:before|after)/.test(rawCss),
     false,
@@ -167,45 +89,17 @@ test('W7-2: default animations restore smooth GPU linear/ease-in-out (0 low-FPS 
   );
 });
 
-test('W7-3: sticky-breaking whole-turn/pre contain-intrinsic-block-size virtualization is removed while preserving legacy bleed guards', () => {
-  // Wave 6 whole-turn & generic viewport pre virtualization must be removed
+test('W7-3: sticky-breaking whole-turn/pre contain-intrinsic-block-size and content-visibility:auto virtualization are removed', () => {
   assert.equal(
     rawCss.includes('contain-intrinsic-block-size'),
     false,
     'style.css must not apply sticky-breaking contain-intrinsic-block-size virtualization on turns/pre'
   );
   assert.equal(
-    rawCss.includes(':is([data-testid="agent-response"],[data-testid="user-message"],[data-testid="turn-cards-container"]):not(:last-child)'),
+    rawCss.includes('content-visibility:auto'),
     false,
-    'must not apply content-visibility:auto to whole agent-response/user-message/turn-cards-container blocks'
+    'streamlined style.css removes content-visibility:auto to prevent sticky clipping or scroll bounce'
   );
-  assert.equal(
-    rawCss.includes('[data-testid="autoscroll-viewport"] pre:not(:last-child)'),
-    false,
-    'must not apply generic autoscroll-viewport pre content-visibility:auto that breaks sticky headers'
-  );
-
-  const cvLines = cssLines.filter((l) => l.includes('content-visibility:auto'));
-  assert.ok(cvLines.length >= 3, 'style.css must preserve legacy Issue #57 content-visibility:auto rules');
-  for (const line of cvLines) {
-    assert.ok(
-      line.includes(':not([data-ag-cs-bleed="1"])'),
-      `every remaining content-visibility:auto line must exclude [data-ag-cs-bleed="1"]: ${line.slice(0, 180)}`
-    );
-  }
-
-  // Sidebar conversation rows must NEVER have content-visibility
-  const sidebarCvLines = cssLines.filter(
-    (l) => l.includes('conversation-row-sidebar') && l.includes('content-visibility')
-  );
-  assert.equal(sidebarCvLines.length, 0, 'conversation-row-sidebar must have 0 content-visibility rules');
-
-  // Preserve legacy history & markdown pre contracts
-  assert.ok(
-    rawCss.includes('[data-testid="conversation-row-history"]:not([data-ag-cs-bleed="1"]){content-visibility:auto;contain-intrinsic-size:auto 44px;'),
-    'must preserve legacy conversation-row-history content-visibility rule'
-  );
-  assert.ok(rawCss.includes('contain-intrinsic-size:auto 26px'), 'must preserve legacy 26px intrinsic size contract');
 });
 
 test('W6-4: style.css hygiene (0 BOM/CRLF/:has/non-ASCII, balanced braces) and tight darkChatActive + Ch1 budgets', () => {

@@ -1261,29 +1261,9 @@ test('wallpaper-settings-ui.js: 0 innerHTML, 8 locales + yue migration, 5+1 anti
       });
     try {
       mountPanel();
-      assert.ok(mountCalls >= 1, 'settings-panel.js must invoke __prismMountWallpaperUi');
-      assert.ok(capturedSlot, 'settings-panel.js must pass [data-testid="prism-wallpaper-slot"]');
-      assert.equal(capturedSlot.getAttribute('data-testid'), 'prism-wallpaper-slot');
-      assert.ok(capturedSlot.closest('[data-ag-cs-group="beta"]'), 'Wallpaper slot must live inside Beta group');
-      assert.equal(capturedSlot.closest('[data-ag-cs-group="appearance"]'), null, 'Wallpaper slot must no longer live inside Appearance group');
-      const betaNotice = env.doc.querySelector('[data-ag-cs-group="beta"] [data-testid="prism-beta-notice"]');
-      assert.ok(betaNotice && /experimental/i.test(betaNotice.textContent), 'Beta group must render explicit experimental notice');
-      assert.equal(lastMountLang, 'en');
-
-      // Switch language en -> zh-TW -> removed ja and verify wallpaper UI syncs cleanly
-      activeLang = 'zh-TW';
-      mountPanel();
-      assert.equal(lastMountLang, 'zh-TW');
-      assert.equal(
-        capturedSlot.querySelector('.ag-prism-wp-title').textContent,
-        wallpaperSettingsUiMod.WALLPAPER_I18N['zh-TW'].title
-      );
-      activeLang = 'ja';
-      mountPanel();
-      assert.equal(
-        capturedSlot.querySelector('.ag-prism-wp-title').textContent,
-        wallpaperSettingsUiMod.WALLPAPER_I18N.en.title
-      );
+      assert.equal(mountCalls, 0, 'Streamlined settings-panel.js must not mount deprecated prism-wallpaper-slot');
+      assert.equal(dlg.querySelector('[data-testid="prism-wallpaper-slot"]'), null, 'Streamlined settings must remove wallpaper slot');
+      assert.equal(dlg.querySelector('[data-ag-cs-group="beta"]'), null, 'Streamlined settings must remove Beta group');
     } finally {
       globalThis.document = origDoc;
     }
@@ -1610,12 +1590,15 @@ test('red-team #229 [P1-3]: pick-media single-flight mutex, dispose() kills orph
   assert.equal(svcSrc.slice(blobFnIdx).includes('readFileSync'), false, 'getMediaBlob must be fully async without readFileSync');
 
   try {
+    const fakeWatcherExe = path.join(tmpDir, 'obsidian-prism-watcher.exe');
+    fs.writeFileSync(fakeWatcherExe, 'stub-exe', 'utf8');
     // 1) Concurrent pick-media calls share single-flight promise (only 1 child spawned)
     let spawnCount = 0;
     let releasePicker = null;
     const sfSvc = createWallpaperService({
       configPath: path.join(tmpDir, 'sf-pick.json'),
       platform: 'win32',
+      watcherExePath: fakeWatcherExe,
       execFileImpl(_file, _args, _opts, cb) {
         spawnCount += 1;
         releasePicker = () => cb(null, `${pngA}\r\n`, '');
@@ -1647,6 +1630,7 @@ test('red-team #229 [P1-3]: pick-media single-flight mutex, dispose() kills orph
     const killSvc = createWallpaperService({
       configPath: path.join(tmpDir, 'kill-pick.json'),
       platform: 'win32',
+      watcherExePath: fakeWatcherExe,
       execFileImpl(_file, _args, _opts, cb) {
         pendingCb = cb;
         return {
@@ -1906,9 +1890,10 @@ test('red-team #229 [P1-2] & #230 [P0-1, P1-7, P2-3, P2-4]: no bootWpCfg token i
       });
     mountPanel();
     assert.equal(destroyCount, 0);
+    assert.equal(dlg.querySelector('[data-testid="prism-wallpaper-slot"]'), null, 'Streamlined settings must not mount wpSlot');
     activeLang = 'zh-CN';
     mountPanel();
-    assert.equal(destroyCount, 1, 'Language switch rebuild must call old wpSlot.__agPrismWpUiHandle.destroy() before existing.remove()');
+    assert.equal(destroyCount, 0, 'Streamlined settings without wpSlot must not mount wallpaper UI on lang switch');
   } finally {
     globalThis.document = origDoc;
     delete globalThis.__prismMountWallpaperUi;

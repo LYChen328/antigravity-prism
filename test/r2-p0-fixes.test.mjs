@@ -444,7 +444,7 @@ test('Redteam P0 #2: periodic-picker-stub stays <2KB, renders first-frame [10Ne]
   assert.equal(win.__agPeriodicPendingOpen.releasedEarly, true, 'Short click <260ms must mark releasedEarly=true');
 
   // 通过真实 buildPeriodicPickerExpression 的 consumePendingOpen 复用路径验证短按绝不 open、长按 >=260ms 正确 open
-  const fullExpr = cdp.buildPeriodicPickerExpression(cdp.DEFAULT_CONFIG, { noDiskCache: true });
+  const fullExpr = cdp.buildPeriodicPickerExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'on' }, { noDiskCache: true });
   const hashMatch = /const targetHash = ("[^"]+")/.exec(fullExpr);
   assert.ok(hashMatch, 'targetHash must exist in buildPeriodicPickerExpression');
   const targetHash = JSON.parse(hashMatch[1]);

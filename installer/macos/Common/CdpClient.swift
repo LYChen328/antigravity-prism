@@ -594,11 +594,11 @@ enum CdpHelper {
         ("palette", "obsidian", "host,obsidian,warm,claude"), ("lightPreset", "crystal", "crystal,alabaster"),
         ("darkAuraStyle", "prism", "prism,neon"), ("motionLevel", "ultra", "off,subtle,standard,ultra"),
         ("performanceMode", "balanced", "balanced,performance,quality,auto,eco"), ("targetFps", "native", "60,120,180,native"),
-        ("telemetryModule", "auto", "A"), ("telemetryQuotaMode", "both", "compact,both"),
-        ("effortSliderModule", "auto", "A"), ("effortMemory", "on", "O"), ("periodicModelPicker", "on", "O"),
+        ("telemetryModule", "off", "A"), ("telemetryQuotaMode", "both", "compact,both"),
+        ("effortSliderModule", "off", "A"), ("effortMemory", "off", "O"), ("periodicModelPicker", "off", "O"),
         ("thoughtTranslate", "off", "off,machine,ai"), ("thoughtTrigger", "preload", "preload,expand"),
         ("homeLayout", "studio", "studio,classic,off"), ("homeMode", "studio", "studio,classic,off"),
-        ("convRipple", "off", "off,subtle,medium,full"), ("ripple", "on", "O"), ("composer", "on", "O"),
+        ("convRipple", "off", "off,subtle,medium,full"), ("ripple", "on", "O"), ("composer", "off", "O"),
         ("prismRimStyle", "simple", "prism,simple"),
         ("placeholderStyle", "host", "studio,host"), ("promptStyle", "host", "studio,host"),
         ("mascot", "off", "crab,minis,quad,quad-minis,dual,off"), ("logoInk", "antigravity", "accent,foreground,antigravity"),
@@ -611,8 +611,8 @@ enum CdpHelper {
         ("sidebarStudio", "off", "O"), ("hostLocalization", "off", "A"),
         ("autoUpdate", "off", "O"), ("updateChannel", "stable", "stable,beta"),
     ]
-    private static let boolSchemaDefaultTrueKeys = ["ignoreReducedMotion", "homeRipple", "composerRestyle", "prismRim", "smoothCaret", "contextMenu", "codeLigatures"]
-    private static let boolSchemaDefaultFalseKeys = ["sidebarRestyle", "sidebarCompact", "autoArchiveOnExit"]
+    private static let boolSchemaDefaultTrueKeys = ["ignoreReducedMotion", "homeRipple", "prismRim", "contextMenu", "codeLigatures"]
+    private static let boolSchemaDefaultFalseKeys = ["composerRestyle", "sidebarRestyle", "sidebarCompact", "smoothCaret", "autoArchiveOnExit"]
     private static let stringSchemaKeys = ["chatFontCustom", "codeFontCustom"]
 
     private static func expandEnumSpec(_ spec: String) -> JsonValue {

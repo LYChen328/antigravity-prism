@@ -960,16 +960,7 @@ test('settings-panel renders hostLocalization 3-state control and displays yield
   }
 
   const row = env.doc.querySelector('[data-ag-cs-row="hostLocalization"]');
-  assert.ok(row, 'hostLocalization row must be rendered in settings-panel');
-  const desc = row.querySelector('[data-k="d"]');
-  assert.equal(desc.textContent, '已检测外部汉化并自动礼让', `Expected yielded hint, got: ${desc.textContent}`);
-  const buttons = row.querySelectorAll('button[data-ag-cs-key="hostLocalization"]');
-  assert.equal(buttons.length, 3);
-  assert.deepEqual(
-    buttons.map((b) => JSON.parse(b.getAttribute('data-ag-cs-val'))),
-    ['auto', 'on', 'off']
-  );
-  assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
+  assert.equal(row, null, 'Streamlined settings-panel removes hostLocalization row to keep host UI native');
 });
 
 
@@ -1647,8 +1638,7 @@ test('[P1-1 & P2-1] settings-panel shows yield hint only when mode=auto, and dae
     globalThis.document = origDoc;
   }
 
-  const descOff = env.doc.querySelector('[data-ag-cs-row="hostLocalization"] [data-k="d"]').textContent;
-  assert.equal(descOff.includes('自动礼让'), false, 'Yield hint must NOT appear when hostLocalization=off');
+  assert.equal(env.doc.querySelector('[data-ag-cs-row="hostLocalization"]'), null, 'Streamlined settings-panel removes hostLocalization row');
 
   const daemonHealSrc =
     fs.readFileSync(path.join(ROOT, 'src', 'daemon', 'session-heal.mjs'), 'utf8') +

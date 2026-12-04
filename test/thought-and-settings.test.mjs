@@ -369,17 +369,20 @@ test('mountOrSyncSettingsSection mounts all 27 settings (including omniModule, l
     assert.equal(sec.getAttribute('data-agy-no-translate'), 'true');
     assert.equal(sec.getAttribute('data-antigravity-zh-skip'), '1');
     const allRows = sec.querySelectorAll('[data-ag-cs-row]');
-    assert.equal(allRows.length, 40, 'Must render all 40 setting rows');
+    assert.equal(allRows.length, 22, 'Must render all 22 streamlined setting rows');
     const interactionGrp = sec.querySelector('[data-ag-cs-group="interaction"]');
     const interactionRowKeys = interactionGrp.querySelectorAll('[data-ag-cs-row]').map((r) => r.getAttribute('data-ag-cs-row'));
-    assert.ok(interactionRowKeys.includes('sidebarNavFold'), 'interaction group must include sidebarNavFold');
+    assert.ok(interactionRowKeys.includes('prismRim') && interactionRowKeys.includes('scrollBottomMotion'), 'interaction group must include prismRim and scrollBottomMotion');
+    assert.equal(interactionRowKeys.includes('sidebarNavFold'), false, 'streamlined interaction group must exclude sidebarNavFold');
     const modulesGrp = sec.querySelector('[data-ag-cs-group="modules"]');
     const moduleRowKeys = modulesGrp.querySelectorAll('[data-ag-cs-row]').map((r) => r.getAttribute('data-ag-cs-row'));
-    assert.deepEqual(moduleRowKeys, ['telemetryModule', 'effortSliderModule', 'effortMemory', 'periodicModelPicker', 'omniModule', 'linkTarget']);
+    assert.deepEqual(moduleRowKeys, ['omniModule', 'linkTarget']);
     const betaGrp = sec.querySelector('[data-ag-cs-group="beta"]');
-    assert.ok(betaGrp, 'Beta features group must mount');
-    const betaRowKeys = betaGrp.querySelectorAll('[data-ag-cs-row]').map((r) => r.getAttribute('data-ag-cs-row'));
-    assert.deepEqual(betaRowKeys, ['sidebarStudio']);
+    assert.equal(betaGrp, null, 'Streamlined Beta features group must be removed');
+    assert.equal(sec.querySelector('h3')?.textContent, 'Antigravity Prism', 'Settings header title must be Antigravity Prism');
+    assert.equal(sec.querySelector('.ag-cs-settings-ver'), null, 'Settings header must hide version badge');
+    assert.equal(sec.querySelector('[data-ag-cs-fold-summary]'), null, 'Settings header must hide summary');
+    assert.equal(sec.querySelector('.ag-cs-preset-row'), null, 'Settings must remove Scene Presets row');
 
     // 2. Toggle omniModule='off' -> linkTarget row dims to 0.55; toggle linkTarget='external'; toggle omniModule='on' -> restores full opacity; toggle sidebarStudio
     const findSegBtn = (key, val) =>
@@ -400,21 +403,13 @@ test('mountOrSyncSettingsSection mounts all 27 settings (including omniModule, l
     assert.equal(state.omniModule, 'on');
     assert.equal(linkRow.style.opacity, '');
 
-    const sidebarOffBtn = findSegBtn('sidebarStudio', 'off');
-    const sidebarOnBtn = findSegBtn('sidebarStudio', 'on');
-    assert.ok(sidebarOffBtn && sidebarOnBtn, 'sidebarStudio on/off buttons must mount');
-    sidebarOffBtn.click();
-    assert.equal(state.sidebarStudio, 'off');
-    sidebarOnBtn.click();
-    assert.equal(state.sidebarStudio, 'on');
-
-    const sbFoldOnBtn = findSegBtn('sidebarNavFold', 'on');
-    const sbFoldOffBtn = findSegBtn('sidebarNavFold', 'off');
-    assert.ok(sbFoldOnBtn && sbFoldOffBtn, 'sidebarNavFold off/on buttons must mount');
-    sbFoldOnBtn.click();
-    assert.equal(state.sidebarNavFold, 'on');
-    sbFoldOffBtn.click();
-    assert.equal(state.sidebarNavFold, 'off');
+    const sbMotionInstant = findSegBtn('scrollBottomMotion', 'instant');
+    const sbMotionSmooth = findSegBtn('scrollBottomMotion', 'smooth');
+    assert.ok(sbMotionInstant && sbMotionSmooth, 'scrollBottomMotion smooth/instant buttons must mount');
+    sbMotionInstant.click();
+    assert.equal(state.scrollBottomMotion, 'instant');
+    sbMotionSmooth.click();
+    assert.equal(state.scrollBottomMotion, 'smooth');
 
     const chBetaBtn = findSegBtn('updateChannel', 'beta');
     const chStableBtn = findSegBtn('updateChannel', 'stable');
@@ -424,15 +419,9 @@ test('mountOrSyncSettingsSection mounts all 27 settings (including omniModule, l
     chStableBtn.click();
     assert.equal(state.updateChannel, 'stable');
 
-    // 3. Scene presets: focus enables sidebarCompact=true; switching to ultra resets sidebarCompact=false & highlights ultra pill
-    sec.querySelector('button[data-ag-cs-preset="focus"]').click();
-    assert.equal(state.sidebarCompact, true);
-    assert.equal(sec.querySelector('button[data-ag-cs-preset="focus"]').getAttribute('data-active'), '1');
-
-    sec.querySelector('button[data-ag-cs-preset="ultra"]').click();
-    assert.equal(state.sidebarCompact, false);
-    assert.equal(sec.querySelector('button[data-ag-cs-preset="ultra"]').getAttribute('data-active'), '1');
-    assert.equal(sec.querySelector('button[data-ag-cs-preset="focus"]').getAttribute('data-active'), '0');
+    // 3. SCENE_PRESETS export stays intact without sidebarCompact mutations (UI preset bar removed)
+    assert.equal(settingsPanel.SCENE_PRESETS.focus.sidebarCompact, undefined);
+    assert.equal(settingsPanel.SCENE_PRESETS.ultra.motionLevel, 'ultra');
 
     // 4. Async Export JSON awaits __agPrismThought.getConfig() Promise, normalizes 'tech' -> 'technical', strips secrets, and includes 34 keys
     const exportBtn = sec.querySelector('button[data-ag-cs-cfg-action="export"]');
@@ -447,15 +436,15 @@ test('mountOrSyncSettingsSection mounts all 27 settings (including omniModule, l
     assert.equal(exportedObj.settings.darkAuraStyle, 'prism');
     assert.equal(exportedObj.settings.convRipple, 'off');
     assert.equal(exportedObj.settings.autoArchiveOnExit, false);
-    assert.equal(exportedObj.settings.effortMemory, 'on');
-    assert.equal(exportedObj.settings.periodicModelPicker, 'on');
+    assert.equal(exportedObj.settings.effortMemory, 'off');
+    assert.equal(exportedObj.settings.periodicModelPicker, 'off');
     assert.equal(exportedObj.settings.sidebarNavFold, 'off');
     assert.equal(exportedObj.settings.scrollBottomMotion, 'smooth');
     assert.equal(exportedObj.settings.updateChannel, 'stable');
     assert.equal(exportedObj.settings.hostLocalization, 'off');
     assert.equal(exportedObj.settings.omniModule, 'on');
     assert.equal(exportedObj.settings.linkTarget, 'external');
-    assert.equal(exportedObj.settings.sidebarStudio, 'on');
+    assert.equal(exportedObj.settings.sidebarStudio, 'off');
     assert.equal(exportedObj.thought.stylePreset, 'technical');
     assert.equal(clipboardWrites[0].includes('SECRETKEY123'), false);
     assert.equal(clipboardWrites[0].includes('PRIVATE999'), false);
@@ -474,7 +463,7 @@ test('mountOrSyncSettingsSection mounts all 27 settings (including omniModule, l
     assert.equal(sec.getAttribute('data-ag-cs-lang'), 'en', 'Panel must rebuild in English');
     assert.equal(state.omniModule, 'off');
     assert.equal(state.linkTarget, 'builtin');
-    assert.ok(reloadConfigCalls >= 1, 'Import must trigger thoughtUiHandle.reloadConfig()');
+    assert.equal(reloadConfigCalls, 0, 'Streamlined settings does not mount deprecated thoughtUiHandle');
     assert.equal(savedThoughtPayloads.length, 1);
     const statusAfterImport = sec.querySelector('[data-ag-cs-cfg-status]');
     assert.equal(statusAfterImport.getAttribute('data-tone'), 'ok', 'Green toast must survive cross-language panel rebuild');
@@ -685,24 +674,24 @@ test('settings-panel lazy foldBody deferral on collapsed mount, memoized syncRoo
     const foldHead = sec.querySelector('[data-ag-cs-fold-toggle="1"]');
     const foldBody = sec.querySelector('.ag-cs-settings-fold-body');
     const summaryEl = sec.querySelector('[data-ag-cs-fold-summary]');
-    assert.ok(sec && foldHead && foldBody && summaryEl);
+    assert.ok(sec && foldHead && foldBody);
+    assert.equal(summaryEl, null, 'Simplified header must not render fold summary');
     assert.equal(sec.getAttribute('data-open'), '0');
     assert.equal(foldBody.children.length, 0, 'Default collapsed mount must defer building internal setting rows');
     assert.equal(matchCalls, 0, 'Default collapsed mount must perform 0 button match evaluations');
 
-    // Updating state while collapsed updates fold summary in O(1) without building or scanning buttons
+    // Updating state while collapsed performs O(1) sync without building or scanning buttons
     state.palette = 'warm';
     mountOrSync();
-    assert.equal(summaryEl.textContent, 'zh-CN:warm:ultra');
     assert.equal(foldBody.children.length, 0);
     assert.equal(matchCalls, 0);
 
-    // First click on foldHead lazily constructs all 40 rows and 6 groups
+    // First click on foldHead lazily constructs all 22 rows and 4 groups
     foldHead.click();
     assert.equal(sec.getAttribute('data-open'), '1');
     assert.equal(sec.getAttribute('data-body-built'), '1');
-    assert.equal(sec.querySelectorAll('[data-ag-cs-row]').length, 40);
-    assert.equal(sec.querySelectorAll('.ag-cs-settings-group').length, 6);
+    assert.equal(sec.querySelectorAll('[data-ag-cs-row]').length, 22);
+    assert.equal(sec.querySelectorAll('.ag-cs-settings-group').length, 4);
     assert.equal(sec.querySelector('button[data-ag-cs-repo-sync]')?.getAttribute('data-tone'), 'secondary');
     assert.equal(sec.querySelector('button[data-ag-cs-update-check]')?.getAttribute('data-tone'), null);
     assert.equal(sec.querySelector('button[data-ag-cs-archive-restart]')?.getAttribute('data-tone'), 'amber');
@@ -840,7 +829,7 @@ test('Channel 9 hot-reload destroys stale settings node (clearing thought handle
   assert.equal(staleSec.__prismThoughtUiHandle, null, 'stale #ag-cs-settings-sec.__prismThoughtUiHandle must be cleared');
   assert.equal(syncCalled, true);
   assert.equal(remountedThought, true);
-  assert.equal(remountedWp, true, 'Channel 9 hot-reload must call #ag-cs-settings-sec.__prismMountWp()');
+  assert.equal(remountedWp, true, 'Channel 9 hot-reload calls #ag-cs-settings-sec.__prismMountWp() hook cleanly');
   assert.equal(remountedSg, true);
 
   const daemon = new PrismDaemon({

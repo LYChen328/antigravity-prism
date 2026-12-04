@@ -783,21 +783,22 @@ test('settings-panel persists Beta sub-tab, localizes Conversation DB Health acr
     });
 
   try {
-    // 1) Beta sub-tab persists across panel close/reopen
+    // 1) Sub-tab persists across panel close/reopen (and streamlined Beta tab stays removed)
     mount();
     let sec = doc.getElementById(settingsPanel.SETTINGS_SEC_ID);
-    const betaTab = sec.querySelector('button[data-ag-cs-subtab="beta"]');
-    assert.ok(betaTab, 'Beta subtab button must exist');
-    betaTab.click();
-    assert.equal(storage.getItem('ag-prism:settings-subtab'), 'beta');
+    assert.equal(sec.querySelector('button[data-ag-cs-subtab="beta"]'), null, 'Streamlined Beta subtab button must be removed');
+    const modTab = sec.querySelector('button[data-ag-cs-subtab="modules"]');
+    assert.ok(modTab, 'Modules subtab button must exist');
+    modTab.click();
+    assert.equal(storage.getItem('ag-prism:settings-subtab'), 'modules');
 
     // Simulate panel close & reopen
     sec.remove();
     mount();
     sec = doc.getElementById(settingsPanel.SETTINGS_SEC_ID);
-    assert.equal(sec.querySelector('button[data-ag-cs-subtab="beta"]').getAttribute('aria-selected'), 'true', 'Beta subtab must stay selected on reopen');
-    assert.equal(sec.querySelector('[data-ag-cs-group="beta"]').hidden, false, 'Beta group must remain visible on reopen');
-    assert.equal(sec.querySelector('[data-ag-cs-group="appearance"]').hidden, true, 'Non-Beta groups must stay hidden when Beta subtab is restored');
+    assert.equal(sec.querySelector('button[data-ag-cs-subtab="modules"]').getAttribute('aria-selected'), 'true', 'Modules subtab must stay selected on reopen');
+    assert.equal(sec.querySelector('[data-ag-cs-group="modules"]').hidden, false, 'Modules group must remain visible on reopen');
+    assert.equal(sec.querySelector('[data-ag-cs-group="appearance"]').hidden, true, 'Non-Modules groups must stay hidden when Modules subtab is restored');
 
     // 2) Storage health & archive UI uses 5-language i18n-locales entries and __agPrismRepoBridge
     const requiredStorageKeys = [
@@ -878,47 +879,49 @@ test('Main bundle budget <= 704,000 B (< 690 KiB / 706,560 B CI hard limit), sid
     removeEventListener() {},
     classList: { add() {}, remove() {}, contains() { return false; } },
   });
-  const mockDoc = {
-    readyState: 'complete',
-    documentElement: mkEl('html'),
-    head: mkEl('head'),
-    body: mkEl('body'),
-    createElement: mkEl,
-    getElementById: () => null,
-    querySelectorAll: () => [],
-    querySelector: () => null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
+  const makeSandbox = () => {
+    const sb = {
+      document: {
+        readyState: 'complete',
+        documentElement: mkEl('html'),
+        head: mkEl('head'),
+        body: mkEl('body'),
+        createElement: mkEl,
+        getElementById: () => null,
+        querySelectorAll: () => [],
+        querySelector: () => null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      },
+      location: { href: 'vscode-file://vscode-app/workbench.html' },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      setInterval: () => 0,
+      clearInterval: () => {},
+      requestAnimationFrame: () => 0,
+      cancelAnimationFrame: () => {},
+      MutationObserver: function () { return { observe() {}, disconnect() {} }; },
+      ResizeObserver: function () { return { observe() {}, disconnect() {} }; },
+      matchMedia: () => ({ matches: false, addEventListener() {} }),
+      getComputedStyle: () => ({ getPropertyValue: () => '' }),
+      performance: { now: () => 0 },
+      navigator: { userAgent: '' },
+      URL, Map, Set, WeakMap, WeakSet, Promise, console, Math, Date, JSON, Array, Object, String, Number, Boolean, Uint8Array, Float32Array, Intl,
+    };
+    sb.window = sb;
+    sb.self = sb;
+    sb.top = sb;
+    sb.globalThis = sb;
+    return sb;
   };
-  const sandbox = {
-    document: mockDoc,
-    location: { href: 'vscode-file://vscode-app/workbench.html' },
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
-    setTimeout: () => 0,
-    clearTimeout: () => {},
-    setInterval: () => 0,
-    clearInterval: () => {},
-    requestAnimationFrame: () => 0,
-    cancelAnimationFrame: () => {},
-    MutationObserver: function () { return { observe() {}, disconnect() {} }; },
-    ResizeObserver: function () { return { observe() {}, disconnect() {} }; },
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
-    getComputedStyle: () => ({ getPropertyValue: () => '' }),
-    performance: { now: () => 0 },
-    navigator: { userAgent: '' },
-    URL, Map, Set, WeakMap, WeakSet, Promise, console, Math, Date, JSON, Array, Object, String, Number, Boolean, Uint8Array, Float32Array, Intl,
-  };
-  sandbox.window = sandbox;
-  sandbox.self = sandbox;
-  sandbox.top = sandbox;
-  sandbox.globalThis = sandbox;
-  const runRes = vm.runInNewContext(expr, sandbox);
+  const runRes = vm.runInNewContext(expr, makeSandbox());
   assert.equal(runRes?.status, 'ok');
-  const effortExpr = cdp.buildEffortSliderChannelExpression(cdp.DEFAULT_CONFIG);
+  const effortExpr = cdp.buildEffortSliderChannelExpression({ ...cdp.DEFAULT_CONFIG, effortSliderModule: 'on' });
   assert.ok(effortExpr.length > 0, 'Channel 14 effortSlider must compile when enabled');
-  vm.runInNewContext(effortExpr, sandbox);
+  vm.runInNewContext(effortExpr, makeSandbox());
   const injectedCss = styles.join('\n');
   assert.ok(
     injectedCss.includes("html[data-ces-slider-ready='1'] [role='menu']:has([data-testid='model-selector-effort-option'])"),

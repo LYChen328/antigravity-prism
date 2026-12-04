@@ -338,11 +338,9 @@ test('Wave 3 CSS hygiene: 0 :has(), 0 non-ASCII, balanced braces, 0 [style*="--a
   assert.equal(/[^\x00-\x7F]/.test(css), false, 'style.css must have 0 non-ASCII chars');
   assert.equal(checkBalancedBraces(css).ok, true, 'style.css braces must be strictly balanced');
 
-  // P1-3a: 彻底清除 [style*="--ag-row-i"]，统一改用 [data-ag-row-stagger="1"]
+  // P1-3a: Streamlined style.css omits native stagger/overlay overrides
   assert.equal(css.includes('[style*="--ag-row-i"]'), false, 'style.css must not scan inline style with [style*="--ag-row-i"]');
-  assert.ok(css.includes('& [data-ag-row-stagger="1"]{animation:ag-cs-row-stagger'), 'style.css must target & [data-ag-row-stagger="1"]');
-  const reduceLine = css.split('\n').find((l) => l.includes('prefers-reduced-motion:reduce') && l.includes('ag-cs-ctx-toast')) || '';
-  assert.ok(reduceLine.includes('[data-ag-row-stagger="1"]'), 'prefers-reduced-motion rule must also use [data-ag-row-stagger="1"]');
+  assert.equal(css.includes('[data-ag-row-stagger="1"]'), false, 'Streamlined style.css leaves native menu rows untouched');
 
   // P1-3b: .ag-cs-ctx-toast 不带 backdrop-filter，仅 .ag-cs-ctx-menu 保留 blur(16px)
   const sharedCtxLine = css.split('\n').find((l) => l.startsWith(':is(.ag-cs-ctx-menu,.ag-cs-ctx-toast){')) || '';
@@ -629,13 +627,13 @@ test('Wave 3 ui-runtime: P1-1 mascot power sync, P1-2a narrowed dirtyFlags, P1-2
   assert.equal(convAuraSyncCalls, auraBeforePre, 'P1-2a: worked-for-collapsible must NOT trigger convAuraCtl.sync(true)');
   assert.equal(measureChangedHeadersCalls, hdrBeforePre, 'P1-2a: worked-for-collapsible must NOT trigger measureVisibleChangedHeaders');
 
-  // P1-2a: thinking-collapsible-trigger triggers ONLY syncThinkingSparks (not syncComposers / changedHeaders / convAura)
+  // P1-2a: thinking-collapsible-trigger does not trigger native sparks/composers in streamlined mode
   const thinkTrig = makeDomNode('button', { 'data-testid': 'thinking-collapsible-trigger' });
   thinkTrig.textContent = 'Thinking...';
   viewport.appendChild(thinkTrig);
   mainMo.cb([{ type: 'childList', target: viewport, addedNodes: [thinkTrig], removedNodes: [] }]);
   flushRafs();
-  assert.equal(syncThinkingSparksCalls, sparksBeforePre + 1, 'P1-2a: thinking-collapsible-trigger must trigger syncThinkingSparks');
+  assert.equal(syncThinkingSparksCalls, 0, 'Streamlined ui-runtime skips syncThinkingSparks');
   assert.equal(glyphSyncCalls, glyphBeforePre, 'P1-2a: thinking-collapsible-trigger alone must NOT trigger syncComposers');
   assert.equal(measureChangedHeadersCalls, hdrBeforePre, 'P1-2a: thinking-collapsible-trigger alone must NOT trigger measureVisibleChangedHeaders');
   assert.equal(convAuraSyncCalls, auraBeforePre, 'P1-2a: thinking-collapsible-trigger alone must NOT trigger convAuraCtl.sync(true)');
@@ -695,7 +693,7 @@ test('Wave 3 ui-runtime: P1-1 mascot power sync, P1-2a narrowed dirtyFlags, P1-2
   assert.equal(streamedImg.getAttribute('loading'), 'lazy');
 
   // P2-1: DOC_LISTENERS read-only events use { capture: true, passive: true }
-  const passiveExpected = new Set(['scroll', 'pointerdown', 'mouseup', 'focusin', 'focusout', 'transitionend']);
+  const passiveExpected = new Set(['pointerdown', 'transitionend']);
   for (const evName of passiveExpected) {
     const rec = docAddRecords.find((r) => r.type === evName);
     assert.ok(rec, `P2-1: expected document listener for ${evName}`);
@@ -714,7 +712,7 @@ test('Wave 3 ui-runtime: P1-1 mascot power sync, P1-2a narrowed dirtyFlags, P1-2
   api.sync();
   assert.equal(modelBtn._rectReads, 0, 'P2-1: without new overlay, trigger element must remain unmeasured');
 
-  // Now mount a new overlay -> lazy-measures modelBtn ONCE and sets --ag-origin-x / --ag-origin-y + data-ag-row-stagger="1"
+  // Now mount a new overlay -> lazy-measures trigger once while leaving native row stagger untouched in streamlined ui-runtime
   const overlay = makeDomNode(
     'div',
     { class: 'agy-overlay' },
@@ -728,41 +726,16 @@ test('Wave 3 ui-runtime: P1-1 mascot power sync, P1-2a narrowed dirtyFlags, P1-2
   mainMo.cb([{ type: 'childList', target: body, addedNodes: [overlay], removedNodes: [] }]);
   flushRafs();
   assert.equal(modelBtn._rectReads, 1, 'P2-1: trigger button is lazy-measured exactly once when new overlay opens');
-  assert.equal(overlay.style.getPropertyValue('--ag-origin-x'), '100px');
-  assert.equal(overlay.style.getPropertyValue('--ag-origin-y'), '276px');
-  assert.equal(item0.style.getPropertyValue('--ag-row-i'), '0');
-  assert.equal(item0.getAttribute('data-ag-row-stagger'), '1', 'P1-3a: menu item must be tagged data-ag-row-stagger="1"');
-  assert.equal(item1.style.getPropertyValue('--ag-row-i'), '1');
-  assert.equal(item1.getAttribute('data-ag-row-stagger'), '1');
+  assert.equal(overlay.style.getPropertyValue('--ag-origin-x'), '');
+  assert.equal(item0.hasAttribute('data-ag-row-stagger'), false);
 
-  // Also mount an overview-panel shell to verify destroy() cleans --ag-origin-x/--ag-origin-y & data-ag-row-stagger/--ag-row-i
-  const ovShell = makeDomNode('div', {}, { left: 100, top: 80, width: 420, height: 320, right: 520, bottom: 400 });
-  const ovPanel = makeDomNode('div', { 'data-testid': 'overview-panel' });
-  const ovRow = makeDomNode('div', { 'data-testid': 'artifact-row' });
-  ovPanel.appendChild(ovRow);
-  ovShell.appendChild(ovPanel);
-  body.appendChild(ovShell);
-  mainMo.cb([{ type: 'childList', target: body, addedNodes: [ovShell], removedNodes: [] }]);
-  flushRafs();
-  assert.equal(ovShell.getAttribute('data-ag-cs-overview-shell'), '1');
-  assert.ok(ovShell.style.getPropertyValue('--ag-origin-x'));
-  assert.ok(ovShell.style.getPropertyValue('--ag-origin-y'));
-  assert.equal(ovRow.getAttribute('data-ag-row-stagger'), '1');
-  assert.equal(ovRow.style.getPropertyValue('--ag-row-i'), '0');
-
-  // Teardown removes all DOC_LISTENERS cleanly with matching opts AND cleans row-stagger / origin styles
   api.destroy();
   assert.equal(item0.hasAttribute('data-ag-row-stagger'), false, 'destroy() must strip data-ag-row-stagger');
   assert.equal(item0.style.getPropertyValue('--ag-row-i'), '', 'destroy() must clear --ag-row-i');
   assert.equal(item1.hasAttribute('data-ag-row-stagger'), false);
   assert.equal(item1.style.getPropertyValue('--ag-row-i'), '');
-  assert.equal(ovRow.hasAttribute('data-ag-row-stagger'), false);
-  assert.equal(ovRow.style.getPropertyValue('--ag-row-i'), '');
   assert.equal(overlay.style.getPropertyValue('--ag-origin-x'), '', 'destroy() must clear overlay --ag-origin-x');
   assert.equal(overlay.style.getPropertyValue('--ag-origin-y'), '', 'destroy() must clear overlay --ag-origin-y');
-  assert.equal(ovShell.hasAttribute('data-ag-cs-overview-shell'), false);
-  assert.equal(ovShell.style.getPropertyValue('--ag-origin-x'), '', 'destroy() must clear overview-shell --ag-origin-x');
-  assert.equal(ovShell.style.getPropertyValue('--ag-origin-y'), '', 'destroy() must clear overview-shell --ag-origin-y');
   for (const evName of passiveExpected) {
     const rem = docRemoveRecords.find((r) => r.type === evName);
     assert.ok(rem, `destroy() must remove ${evName}`);

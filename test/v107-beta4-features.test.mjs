@@ -372,20 +372,6 @@ test('v1.0.7-beta.4: dual-mascot-rig peek mode enforces full pointer pass-throug
   rig.dispose();
 
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  assert.ok(css.includes('.ag-cs-crab[data-ag-mascot-peek="1"]'), 'style.css must style peek pass-through');
-  assert.ok(
-    /\.ag-cs-crab\[data-ag-mascot-peek="1"\][^{]*\{z-index:8 !important;/.test(css),
-    'peek mascot stage must sit at z-index 8 (> prism rim 7, < takeover card 12)'
-  );
-  assert.ok(
-    css.includes('& .surface-composer-card>.ag-cs-prism-rim-cv,& [data-ag-cs-prism-reflect="bottom"]>.ag-cs-prism-rim-cv{') &&
-      /\.surface-composer-card>\.ag-cs-prism-rim-cv[^{]*\{[^}]*z-index:7 !important;/.test(css),
-    'prism rim canvas must sit at z-index 7 so peeking mascots cover the rim cleanly'
-  );
-  assert.ok(
-    css.includes('[data-testid="input-box-bottom-toolbar"]{pointer-events:none !important;'),
-    'Issue #39: input-box-bottom-toolbar transparent container must pass pointer events through to mascot stage'
-  );
   assert.ok(!/:has\(/.test(css), 'style.css must stay 0 :has()');
 });
 
@@ -791,27 +777,16 @@ test('v1.0.7-beta.4: ui-runtime switches host-i18n to off reverse-restore on off
       toggleBtn.dispatchEvent({ type: 'click', target: toggleBtn });
     }
     sandbox.__agPrism.sync();
-    const hiDesc = sec.querySelector('[data-ag-cs-row="hostLocalization"] [data-k="d"]');
-    assert.ok(hiDesc);
-    assert.equal(hiDesc.textContent, locales.getUiStrings('zh-CN').hostI18nOffExtHint);
-    assert.equal(hiDesc.getAttribute('data-ag-cs-hi-warn'), 'ext');
+    assert.equal(sec.querySelector('[data-ag-cs-row="hostLocalization"]'), null, 'Streamlined settings removes hostLocalization row');
+    assert.ok(typeof locales.getUiStrings('zh-CN').hostI18nOffExtHint === 'string');
 
-    // Switching to auto + English immediately calls window.__agPrismHostI18n.destroy() and shows the external-i18n warning pill
+    // Switching to auto + English immediately calls window.__agPrismHostI18n.destroy()
     const beforeAutoEnDestroy = hostI18nDestroyed;
     sandbox.__agPrism.saveSettingsBatch({ hostLocalization: 'auto', language: 'en' });
     sandbox.__agPrism.sync();
     assert.ok(hostI18nDestroyed > beforeAutoEnDestroy, 'switching hostLocalization to auto + en must immediately call destroy()');
     assert.equal(doc.documentElement.getAttribute('data-ag-prism-host-i18n'), null);
-    const secEn = doc.getElementById('ag-cs-settings-sec');
-    const toggleBtnEn = secEn?.querySelector('button[aria-expanded]');
-    if (toggleBtnEn && toggleBtnEn.getAttribute('aria-expanded') === 'false') {
-      toggleBtnEn.dispatchEvent({ type: 'click', target: toggleBtnEn });
-    }
-    sandbox.__agPrism.sync();
-    const hiDescEn = secEn?.querySelector('[data-ag-cs-row="hostLocalization"] [data-k="d"]');
-    assert.ok(hiDescEn);
-    assert.equal(hiDescEn.textContent, locales.getUiStrings('en').hostI18nOffExtHint);
-    assert.equal(hiDescEn.getAttribute('data-ag-cs-hi-warn'), 'ext');
+    assert.ok(typeof locales.getUiStrings('en').hostI18nOffExtHint === 'string');
   } finally {
     sandbox.__agPrism?.destroy?.();
   }

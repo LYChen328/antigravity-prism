@@ -359,55 +359,49 @@ test('W5-1 (PR #115 + beta.4 cold-start): standalone chooseQuotaGroupFallback wo
     const fChip = sr.querySelector('[data-card="five"]');
     const wChip = sr.querySelector('[data-card="week"]');
     const sChip = sr.querySelector('[data-card="speed"]');
+    const cChip = sr.querySelector('[data-card="cache"]');
+    const xChip = sr.querySelector('[data-card="context"]');
     const kids = sr.querySelector('.bar').children;
 
-    assert.equal(kids[0], fChip, '5h chip must be leftmost in .bar');
-    assert.equal(kids[1], wChip, 'weekly chip must sit second in .bar');
-    assert.equal(kids[2], sChip, 'speed chip follows weekly chip');
-
-    // Default telemetryQuotaMode='both': both 5h=91% and weekly=33% chips are visible simultaneously
-    assert.equal(ctrl.getState().quotaMode, 'both');
-    assert.equal(fChip.hidden, false, 'both mode shows 5h chip');
-    assert.equal(sr.getElementById('five-balance').textContent, '91%');
-    assert.equal(fChip.getAttribute('data-warn'), null);
-    assert.ok((fChip.getAttribute('title') || '').includes('Gemini · 5h 91%'));
-    assert.equal(wChip.hidden, false, 'both mode shows weekly chip');
-    assert.equal(sr.getElementById('week-balance').textContent, '33%');
-    assert.equal(wChip.getAttribute('data-warn'), '1', '<=35% must set data-warn="1"');
-    assert.ok((wChip.getAttribute('title') || '').includes('Wk 33%'));
+    assert.equal(fChip, null, 'composer bar must omit 5h chip');
+    assert.equal(wChip, null, 'composer bar must omit weekly chip');
+    assert.equal(xChip, null, 'composer bar must omit context ring chip');
+    assert.equal(kids.length, 2, 'composer bar must keep only speed and cache chips');
+    assert.equal(kids[0], sChip, 'speed chip sits first in .bar');
+    assert.equal(kids[1], cChip, 'cache chip follows speed chip');
+    assert.equal(sr.getElementById('tps').textContent, '58.4');
+    assert.equal(sr.getElementById('cache-rate').textContent, '91.0%');
 
     // Detail card (#context-card) always presents full 5h + weekly + countdown + speed + cache
+    assert.equal(ctrl.getState().quotaMode, 'both');
     assert.match(sr.getElementById('context-five-quota').textContent, /^91% · /);
     assert.match(sr.getElementById('context-week-quota').textContent, /^33% · /);
     assert.equal(sr.getElementById('context-week-quota').getAttribute('data-warn'), '1');
     assert.match(sr.getElementById('context-speed').textContent, /58\.4 tok\/s · TTFT 0\.65s/);
     assert.equal(sr.getElementById('context-cache').textContent, '91.0%');
 
-    // Switch to telemetryQuotaMode='compact': only tighter weekly chip is shown in bar
+    // Switch to telemetryQuotaMode='compact': state updates cleanly without altering 2-chip bar
     ctrl.sync({ telemetryModule: 'on', telemetryQuotaMode: 'compact', language: 'en' });
     assert.equal(ctrl.getState().quotaMode, 'compact');
-    assert.equal(fChip.hidden, true, 'compact mode hides looser 5h chip when weekly is tighter');
-    assert.equal(wChip.hidden, false, 'compact mode shows tighter weekly chip');
+    assert.equal(kids.length, 2);
 
-    // Click 5h chip -> opens #context-card
+    // Click cache chip -> opens #context-card
     const xCard = sr.getElementById('context-card');
     assert.equal(xCard.hidden, true);
-    fChip.dispatchEvent({ type: 'click' });
+    cChip.dispatchEvent({ type: 'click' });
     assert.equal(xCard.hidden, false);
-    assert.equal(fChip.getAttribute('aria-expanded'), 'true');
-    assert.equal(wChip.getAttribute('aria-expanded'), 'false');
+    assert.equal(cChip.getAttribute('aria-expanded'), 'true');
+    assert.equal(sChip.getAttribute('aria-expanded'), 'false');
 
-    // Switch back to compact & Claude without __agCsUsageCore -> only available 5h (14%, warn="2") shown, unavailable weekly hidden
+    // Switch back to compact & Claude without __agCsUsageCore -> detail card shows 5h (14%, warn="2") and unavailable weekly '—'
     ctrl.sync({ telemetryModule: 'on', telemetryQuotaMode: 'compact', language: 'en' });
     activeModel = 'Claude Opus 5.5';
     await ctrl.refresh();
-    assert.equal(fChip.hidden, false, 'compact mode shows sole available 5h window');
-    assert.equal(sr.getElementById('five-balance').textContent, '14%');
-    assert.equal(fChip.getAttribute('data-warn'), '2', '<=15% must set data-warn="2"');
-    assert.equal(wChip.hidden, true);
+    assert.match(sr.getElementById('context-five-quota').textContent, /^14% · /);
+    assert.equal(sr.getElementById('context-five-quota').getAttribute('data-warn'), '2', '<=15% must set data-warn="2"');
     assert.equal(sr.getElementById('context-week-quota').textContent, '—');
 
-    // When __agCsUsageCore IS loaded later, delegate to it first (Argon: 5h=77%, weekly=55% -> compact shows weekly 55%)
+    // When __agCsUsageCore IS loaded later, delegate to it first (Argon: 5h=77%, weekly=55%)
     let usageCoreCalls = 0;
     env.win.__agCsUsageCore = {
       chooseQuotaGroup(gs, m) {
@@ -417,10 +411,8 @@ test('W5-1 (PR #115 + beta.4 cold-start): standalone chooseQuotaGroupFallback wo
     };
     await ctrl.refresh();
     assert.ok(usageCoreCalls >= 1, 'must prefer __agCsUsageCore.chooseQuotaGroup when available');
-    assert.equal(sr.getElementById('five-balance').textContent, '77%');
-    assert.equal(sr.getElementById('week-balance').textContent, '55%');
-    assert.equal(fChip.hidden, true);
-    assert.equal(wChip.hidden, false);
+    assert.match(sr.getElementById('context-five-quota').textContent, /^77% · /);
+    assert.match(sr.getElementById('context-week-quota').textContent, /^55% · /);
   } finally {
     ctrl.destroy();
   }
@@ -460,19 +452,19 @@ test('W5-2 (Zero-latency switch): A -> B shows cached B in 0ms, bypasses 4s poll
     ctrl.sync({ telemetryModule: 'on', language: 'zh-CN' });
     await ctrl.refresh();
     const sr = env.doc.getElementById('ag-prism-pulse-bar').shadowRoot;
-    assert.equal(sr.getElementById('context-percent').textContent, '22%');
+    assert.equal(sr.getElementById('context-summary').textContent, '22% 已用 · 78% 剩余');
 
     env.convView.setAttribute('data-cascade-id', CID_B);
     env.win.history.pushState({}, '', `/c/${CID_B}`);
     await new Promise((r) => setTimeout(r, 80));
-    assert.equal(sr.getElementById('context-percent').textContent, '74%');
+    assert.equal(sr.getElementById('context-summary').textContent, '74% 已用 · 26% 剩余');
     assert.equal(sr.getElementById('context-model').textContent, 'Claude Opus 5.5');
 
     // Return to CID_A
     env.convView.setAttribute('data-cascade-id', CID_A);
     env.win.history.pushState({}, '', `/c/${CID_A}`);
     await new Promise((r) => setTimeout(r, 80));
-    assert.equal(sr.getElementById('context-percent').textContent, '22%');
+    assert.equal(sr.getElementById('context-summary').textContent, '22% 已用 · 78% 剩余');
 
     // 2) Switch A -> B with fresh backend value (81%): must show cached 74% at 0ms synchronously,
     //    then auto-refresh to 81% in <120ms (never waiting 4000ms poll!)
@@ -485,7 +477,7 @@ test('W5-2 (Zero-latency switch): A -> B shows cached B in 0ms, bypasses 4s poll
     env.win.history.pushState({}, '', `/c/${CID_B}`);
 
     // SYNCHRONOUS 0ms assertion — zero await, zero timer wait!
-    assert.equal(sr.getElementById('context-percent').textContent, '74%', '0ms LRU instant render must display cached B (74%) immediately');
+    assert.equal(sr.getElementById('context-summary').textContent, '74% 已用 · 26% 剩余', '0ms LRU instant render must display cached B (74%) immediately');
     assert.equal(sr.getElementById('context-model').textContent, 'Claude Opus 5.5', '0ms LRU instant render must display B model');
     assert.ok(
       bridgeEvents.some((e) => e.event === 'render' && e.conversationId === CID_B),
@@ -497,23 +489,23 @@ test('W5-2 (Zero-latency switch): A -> B shows cached B in 0ms, bypasses 4s poll
     const bCalls = rpcCalls.slice(callsBeforeSwitch).filter((c) => c.cid === CID_B);
     assert.equal(bCalls.length, 1, '30ms debounced single-flight switch must issue exactly 1 RPC for CID_B');
     assert.ok(bCalls[0].at - t0 < 250, 'switch refresh must bypass 4000ms poll interval');
-    assert.equal(sr.getElementById('context-percent').textContent, '81%', 'fresh B telemetry must update UI');
+    assert.equal(sr.getElementById('context-summary').textContent, '81% 已用 · 19% 剩余', 'fresh B telemetry must update UI');
 
     // 3) Rapid A -> B -> C burst within 30ms debounce coalesces to C only
     const callsBeforeBurst = rpcCalls.length;
     env.convView.setAttribute('data-cascade-id', CID_A);
     env.win.history.pushState({}, '', `/c/${CID_A}`);
-    assert.equal(sr.getElementById('context-percent').textContent, '22%', 'rapid switch to A still shows A LRU at 0ms');
+    assert.equal(sr.getElementById('context-summary').textContent, '22% 已用 · 78% 剩余', 'rapid switch to A still shows A LRU at 0ms');
     env.convView.setAttribute('data-cascade-id', CID_B);
     env.win.history.pushState({}, '', `/c/${CID_B}`);
-    assert.equal(sr.getElementById('context-percent').textContent, '81%', 'rapid switch to B still shows updated B LRU at 0ms');
+    assert.equal(sr.getElementById('context-summary').textContent, '81% 已用 · 19% 剩余', 'rapid switch to B still shows updated B LRU at 0ms');
     env.convView.setAttribute('data-cascade-id', CID_C);
     env.win.history.pushState({}, '', `/c/${CID_C}`);
     await new Promise((r) => setTimeout(r, 90));
     const burstCalls = rpcCalls.slice(callsBeforeBurst);
     assert.equal(burstCalls.length, 1, 'rapid A->B->C switch burst must coalesce into a single RPC');
     assert.equal(burstCalls[0].cid, CID_C, 'coalesced RPC must target final conversation C');
-    assert.equal(sr.getElementById('context-percent').textContent, '51%');
+    assert.equal(sr.getElementById('context-summary').textContent, '51% 已用 · 49% 剩余');
 
     // 4) Stale in-flight reply protection: slow CID_A reply arrives AFTER user switched to CID_B
     deferCids = new Set([CID_A]);
@@ -527,12 +519,12 @@ test('W5-2 (Zero-latency switch): A -> B shows cached B in 0ms, bypasses 4s poll
     env.convView.setAttribute('data-cascade-id', CID_B);
     env.win.history.pushState({}, '', `/c/${CID_B}`);
     await new Promise((r) => setTimeout(r, 90));
-    assert.equal(sr.getElementById('context-percent').textContent, '68%');
+    assert.equal(sr.getElementById('context-summary').textContent, '68% 已用 · 32% 剩余');
 
     // Now the stale CID_A response (93%) finally resolves -> MUST NOT overwrite B's UI (68%)!
     deferredByCid.get(CID_A).resolveWith(makeSnap({ model: 'Gemini 4 Carbon', usedFraction: 0.93, tps: 31.0 }));
     await inflightA;
-    assert.equal(sr.getElementById('context-percent').textContent, '68%', 'stale CID_A response must be dropped and never clobber CID_B UI');
+    assert.equal(sr.getElementById('context-summary').textContent, '68% 已用 · 32% 剩余', 'stale CID_A response must be dropped and never clobber CID_B UI');
     assert.equal(sr.getElementById('context-model').textContent, 'Claude Opus 5.5');
     assert.equal(ctrl.getLatestSnapshot()?.speed?.context?.usedFraction, 0.68, 'lastSnap must stay on active CID_B');
 
@@ -540,7 +532,7 @@ test('W5-2 (Zero-latency switch): A -> B shows cached B in 0ms, bypasses 4s poll
     deferCids.clear();
     env.convView.setAttribute('data-cascade-id', CID_A);
     env.win.history.pushState({}, '', `/c/${CID_A}`);
-    assert.equal(sr.getElementById('context-percent').textContent, '93%', 'silently cached stale A reply is ready at 0ms when returning to A');
+    assert.equal(sr.getElementById('context-summary').textContent, '93% 已用 · 7% 剩余', 'silently cached stale A reply is ready at 0ms when returning to A');
   } finally {
     ctrl.destroy();
   }
@@ -582,7 +574,7 @@ test('W5-3 (domBus attribute switch + LRU 32 cap): detects data-cascade-id mutat
     await ctrl.refresh({ immediate: true, cascadeId: CID_B });
     await ctrl.refresh({ immediate: true, cascadeId: CID_A });
     const sr = env.doc.getElementById('ag-prism-pulse-bar').shadowRoot;
-    assert.equal(sr.getElementById('context-percent').textContent, '19%');
+    assert.equal(sr.getElementById('context-summary').textContent, '19% 已用 · 81% 剩余');
 
     // Simulate React in-place data-cascade-id mutation without URL change, notified via domBus
     snapMap.set(CID_B, makeSnap({ usedFraction: 0.66, model: 'Claude Sonnet 5.5' }));
@@ -590,9 +582,9 @@ test('W5-3 (domBus attribute switch + LRU 32 cap): detects data-cascade-id mutat
     for (const mo of env.mos) {
       if (mo.connected) mo.emit([{ type: 'attributes', target: env.convView, attributeName: 'data-cascade-id' }]);
     }
-    assert.equal(sr.getElementById('context-percent').textContent, '63%', 'domBus attribute change must 0ms render cached CID_B');
+    assert.equal(sr.getElementById('context-summary').textContent, '63% 已用 · 37% 剩余', 'domBus attribute change must 0ms render cached CID_B');
     await new Promise((r) => setTimeout(r, 90));
-    assert.equal(sr.getElementById('context-percent').textContent, '66%', 'domBus switch must follow up with debounced live refresh');
+    assert.equal(sr.getElementById('context-summary').textContent, '66% 已用 · 34% 剩余', 'domBus switch must follow up with debounced live refresh');
 
     // Verify LRU 32 cap: insert 35 distinct cascadeIds -> oldest 3 evicted, newest 32 retained
     const ids = [];
@@ -736,29 +728,31 @@ test('W6-Footer-UX: decoupled footerTier/barTier 6-tier layout, compact vs both 
     assert.match(sr.getElementById('context-week-quota').textContent, /^62% · /);
     assert.match(sr.getElementById('context-speed').textContent, /73\.5 tok\/s · TTFT 0\.65s/);
     assert.equal(sr.getElementById('context-cache').textContent, '96.9% · 24代理');
-    assert.equal(sr.getElementById('context-percent').textContent, '88%');
+    assert.equal(sr.getElementById('context-summary').textContent, '88% 已用 · 12% 剩余');
+    const styleTxt = sr.querySelector('style').textContent;
+    assert.ok(styleTxt.includes(':host(:not([data-ag-prism-fallback="1"])[data-t~="1"])'), 'external tier-1 fold must not hide fallback speed chip at 720px');
+    assert.ok(styleTxt.includes(':host([data-ag-prism-fallback="1"][data-t~="4"])'), 'fallback bar keeps speed+cache visible until narrow tier 4');
 
     // 3) Hover preview (180ms open / 220ms leave close) + click pin coexistence
     const xCard = sr.getElementById('context-card');
-    const wChip = sr.querySelector('[data-card="week"]');
-    const fChip = sr.querySelector('[data-card="five"]');
+    const sChip = sr.querySelector('[data-card="speed"]');
     const cChip = sr.querySelector('[data-card="cache"]');
     assert.equal(xCard.hidden, true);
 
     // Quick pass-through (<180ms) must NOT open card
-    wChip.dispatchEvent({ type: 'pointerenter' });
+    sChip.dispatchEvent({ type: 'pointerenter' });
     await new Promise((r) => setTimeout(r, 60));
-    wChip.dispatchEvent({ type: 'pointerleave' });
+    sChip.dispatchEvent({ type: 'pointerleave' });
     await new Promise((r) => setTimeout(r, 170));
     assert.equal(xCard.hidden, true, 'quick hover <180ms must not open detail card');
 
     // Hover >= 180ms opens detail card in preview mode
-    wChip.dispatchEvent({ type: 'pointerenter' });
+    sChip.dispatchEvent({ type: 'pointerenter' });
     await new Promise((r) => setTimeout(r, 220));
     assert.equal(xCard.hidden, false, 'hover >=180ms must open detail card');
 
     // Moving pointer from chip into #context-card cancels close timer and keeps card open
-    wChip.dispatchEvent({ type: 'pointerleave' });
+    sChip.dispatchEvent({ type: 'pointerleave' });
     await new Promise((r) => setTimeout(r, 60));
     xCard.dispatchEvent({ type: 'pointerenter' });
     await new Promise((r) => setTimeout(r, 240));
@@ -783,7 +777,7 @@ test('W6-Footer-UX: decoupled footerTier/barTier 6-tier layout, compact vs both 
     cChip.dispatchEvent({ type: 'click' });
     assert.equal(xCard.hidden, true, 'second click on pinned chip closes card');
 
-    // 4) Settings panel telemetryQuotaMode switch updates html attr, persists & live-syncs bar to both mode
+    // 4) Streamlined settings-ext-beta4 no longer mounts redundant telemetryQuotaMode row under telemetryModule
     const sec = env.doc.createElement('div');
     sec.setAttribute('data-body-built', '1');
     const modGroup = env.doc.createElement('div');
@@ -805,18 +799,11 @@ test('W6-Footer-UX: decoupled footerTier/barTier 6-tier layout, compact vs both 
       runGuardedMut: (fn) => fn(),
     });
     const qmRow = sec.querySelector('[data-ag-cs-row="telemetryQuotaMode"]');
-    assert.ok(qmRow, 'settings-ext-beta4 must mount telemetryQuotaMode row under telemetryModule');
-    const bothBtn = qmRow.querySelector('button[data-ag-cs-ext-qmode="both"]');
-    assert.ok(bothBtn);
-    bothBtn.dispatchEvent({ type: 'click' });
-    assert.deepEqual(saved, [['telemetryQuotaMode', 'both']]);
-    assert.equal(env.html.getAttribute('data-ag-cs-telemetry-quota'), 'both');
-    assert.equal(ctrl.getState().quotaMode, 'both');
-    assert.equal(fChip.hidden, false, 'live switch to both must immediately reveal 5h chip');
-    assert.equal(wChip.hidden, false, 'live switch to both must immediately keep weekly chip visible');
+    assert.equal(qmRow, null, 'settings-ext-beta4 must not mount deprecated telemetryQuotaMode row');
+    assert.equal(sr.querySelector('.bar').children.length, 2, '2-chip bar stays speed+cache only');
 
     // Trigger pending hover timer right before destroy() -> verify 0 leak / 0 crash after timer elapses
-    wChip.dispatchEvent({ type: 'pointerenter' });
+    cChip.dispatchEvent({ type: 'pointerenter' });
     ctrl.destroy();
     await new Promise((r) => setTimeout(r, 230));
     assert.equal(xCard.hidden, true, 'destroy() must cancel pending hover timers cleanly');

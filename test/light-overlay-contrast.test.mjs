@@ -18,35 +18,11 @@ test('light-theme overlays avoid specificity inversion and dark fallback leaks a
   const baseSection = css.slice(0, lightBlockIdx);
   const lightSection = css.slice(lightBlockIdx);
 
-  // 1. Inner conversation-navigator-group-card is a 0-padding layout child inside .agy-overlay.surface-glass;
-  //    it must NOT receive the dark menu surface rule (which creates a black-on-black box in light mode and double border in dark mode).
-  const darkMenuSurfaceLine = baseSection
-    .split(/\r?\n/)
-    .find((l) => l.includes('var(--ag-cs-menu-bg,rgba(14,16,22,.94))'));
-  assert.ok(darkMenuSurfaceLine, 'dark menu surface rule should remain intact for dark themes');
-  assert.equal(
-    darkMenuSurfaceLine.includes('[data-testid="conversation-navigator-group-card"]'),
-    false,
-    'inner [data-testid="conversation-navigator-group-card"] must not inherit dark menu surface background'
-  );
+  // 1. Native overlays (.agy-overlay, permissions-menu, side-question-panel, [role="menu"]) stay untouched in streamlined style.css
+  assert.equal(css.includes('.agy-overlay'), false, 'Streamlined style.css must leave native .agy-overlay untouched');
+  assert.equal(css.includes('[data-testid="conversation-navigator-group-card"]'), false, 'inner conversation-navigator-group-card must not be forced dark');
 
-  // 2. Light override must match the full negated .agy-overlay selector so its specificity (0,6,1) beats
-  //    the dark rule (0,5,1) for select dropdowns, model selector, context menus, and popovers in Alabaster & Obsidian light modes.
-  const lightMenuOverrideLine = lightSection
-    .split(/\r?\n/)
-    .find((l) => l.includes('var(--ag-cs-menu-bg-l,rgba(252,253,255,.95))'));
-  assert.ok(lightMenuOverrideLine, 'light-theme overlay override rule must exist');
-  assert.ok(
-    lightMenuOverrideLine.includes('.agy-overlay[data-hover-card-popup],.agy-overlay:not([data-hover-card-popup]):not([data-testid="model-selector-panel"])'),
-    'light override must scope hover-card overlay and preserve negated .agy-overlay selector so model-selector-panel stays exempt'
-  );
-  assert.equal(
-    lightMenuOverrideLine.includes(':is(.agy-overlay,'),
-    false,
-    'light override must NOT include bare .agy-overlay that swallows model-selector-panel exemption'
-  );
-
-  // 2b. palette="host" light block must define light fallbacks for --ag-cs-panel-bg (#FFFFFF) and --ag-cs-popover-bg (#FCFDFF)
+  // 2. palette="host" light block must define light fallbacks for --ag-cs-panel-bg (#FFFFFF) and --ag-cs-popover-bg (#FCFDFF)
   const hostLightVarsLine = baseSection
     .split(/\r?\n/)
     .find((l) => l.includes('&[data-ag-cs-palette="host"]{color-scheme:dark;'));
@@ -72,28 +48,9 @@ test('light-theme overlays avoid specificity inversion and dark fallback leaks a
     'outline popover ::before bridge must be left:-6px;width:8px to avoid occluding trigger click zone'
   );
 
-  // 3. .agy-toast & .toast-root must be included in the light override so they beat dark rule (0,3,1) in non-host light modes.
-  assert.ok(lightMenuOverrideLine.includes('.agy-toast'), 'light override must cover .agy-toast');
-  assert.ok(lightMenuOverrideLine.includes('.toast-root'), 'light override must cover .toast-root');
-
-  // 4. Host palette light mode must override dark-fallback permissions-menu and side-question-panel even without body.theme-light.
-  const hostLightLine = lightSection
-    .split(/\r?\n/)
-    .find((l) => l.includes('&[data-ag-cs-palette="host"]') && l.includes('[data-testid="permissions-menu"]'));
-  assert.ok(hostLightLine, 'host palette light override must cover permissions-menu');
-  assert.ok(hostLightLine.includes('[data-testid="side-question-panel"]'), 'host palette light override must cover side-question-panel');
-  assert.ok(hostLightLine.includes('var(--ag-cs-popover-bg'), 'host palette light override must use theme-aware --ag-cs-popover-bg');
-
-  // 5. Nested floating submenus (.agy-overlay[role="menu"] inside a parent .agy-overlay, e.g. Orchestrator submenu)
-  //    must NOT be stripped transparent by the inner bare-[role="menu"] reset rule (fixes transparent submenu in host palette).
-  const nestedMenuResetLine = baseSection
-    .split(/\r?\n/)
-    .find((l) => l.includes('& .agy-overlay [role="menu"]') && l.includes('background:transparent'));
-  assert.ok(nestedMenuResetLine, 'inner [role="menu"] reset rule should remain intact');
-  assert.ok(
-    nestedMenuResetLine.includes(':not(.agy-overlay)'),
-    'inner [role="menu"] reset rule must exclude :not(.agy-overlay) so nested floating submenus keep their surface'
-  );
+  // 3. Light theme overrides for Prism surfaces (.ag-cs-home-panel, #ag-cs-settings-sec) remain intact
+  assert.ok(lightSection.includes('.ag-cs-home-panel{'), 'light section must style .ag-cs-home-panel');
+  assert.ok(lightSection.includes('#ag-cs-settings-sec{'), 'light section must style #ag-cs-settings-sec');
 
   // 6. CSS hygiene & Channel 1 budget check
   assert.equal(/:has\(/.test(css), false, 'style.css must have 0 :has() selectors');

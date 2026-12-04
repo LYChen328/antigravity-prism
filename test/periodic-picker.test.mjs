@@ -1055,7 +1055,7 @@ function loadPeriodicFactoryInSandbox(env) {
 }
 
 test('periodic-picker config defaults, static main-bundle budget isolation (< 690 KiB), fail-closed off mode, and codeHash reuse', () => {
-  assert.equal(cdp.DEFAULT_CONFIG.periodicModelPicker, 'on');
+  assert.equal(cdp.DEFAULT_CONFIG.periodicModelPicker, 'off');
   assert.equal(cdp.DEFAULT_CONFIG.sidebarStudio, 'off');
 
   const mainExpr = cdp.buildInjectExpression(cdp.DEFAULT_CONFIG);
@@ -1068,7 +1068,7 @@ test('periodic-picker config defaults, static main-bundle budget isolation (< 69
   assert.equal(cdp.buildPeriodicPickerExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'off' }), '');
   assert.equal(cdp.buildPeriodicPickerExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: false }), '');
 
-  const pickerExpr = cdp.buildPeriodicPickerExpression(cdp.DEFAULT_CONFIG);
+  const pickerExpr = cdp.buildPeriodicPickerExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'on' });
   assert.ok(pickerExpr.length > 1000);
   assert.doesNotThrow(() => new vm.Script(pickerExpr));
 
@@ -1390,7 +1390,7 @@ test('Security static audit (8 vendor files: 0 innerHTML, 0 setPrefValue, 0 loca
   assert.equal(mainExpr.includes('__agPeriodicBentoUi'), false, 'Channel 1 must not embed __agPeriodicBentoUi');
   assert.equal(mainExpr.includes('__agPrismPeriodicPickerFactory'), false, 'Channel 1 must not embed __agPrismPeriodicPickerFactory');
 
-  const mountExpr = cdp.buildPeriodicPickerExpression(cdp.DEFAULT_CONFIG);
+  const mountExpr = cdp.buildPeriodicPickerExpression({ ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'on' });
   assert.doesNotThrow(() => new vm.Script(mountExpr));
   assert.equal(mountExpr.includes('__agPrismGrainAssets'), true, 'Channel 8 must bundle pbr-grain-assets.js');
   assert.equal(mountExpr.includes('__agPeriodicAudioFx'), true, 'Channel 8 must bundle audio-fx.js');
@@ -7181,8 +7181,9 @@ test('v1.0.8-beta (h) Channel 8 unified .bundle-cache.json disk cache second hit
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-pp-bundle-cache-'));
   const cachePath = path.join(tmpDir, '.bundle-cache.json');
   try {
+    const enabledCfg = { ...cdp.DEFAULT_CONFIG, periodicModelPicker: 'on' };
     cdp.resetBundleCacheStats();
-    const expr1 = cdp.buildPeriodicPickerExpression(cdp.DEFAULT_CONFIG, { cachePath });
+    const expr1 = cdp.buildPeriodicPickerExpression(enabledCfg, { cachePath });
     assert.ok(expr1.length > 1000);
     const statsAfterFirst = cdp.getBundleCacheStats();
     assert.equal(statsAfterFirst.channelDiskMisses >= 1, true);
@@ -7194,7 +7195,7 @@ test('v1.0.8-beta (h) Channel 8 unified .bundle-cache.json disk cache second hit
 
     // Reset memory cache path tracking and rebuild from disk cache
     cdp.resetBundleCacheStats();
-    const expr2 = cdp.buildPeriodicPickerExpression(cdp.DEFAULT_CONFIG, { cachePath });
+    const expr2 = cdp.buildPeriodicPickerExpression(enabledCfg, { cachePath });
     const statsAfterSecond = cdp.getBundleCacheStats();
     assert.equal(expr2, expr1, 'Disk-cached Channel 8 payload must match cold-compiled payload identically');
     assert.ok(
@@ -7852,7 +7853,6 @@ test('v1.0.8-beta perf-dom-bg: 3D hit-layer pointer isolation, event bubble fire
     ['vendor/wallpaper/wallpaper-client.js', "html.getAttribute('data-ag-pp-open') === '1'"],
     ['conv-aura.js', "const PP_OPEN = 'data-ag-pp-open'"],
     ['home-ripple-host.js', "const PP_OPEN = 'data-ag-pp-open'"],
-    ['style.css', ':is([data-ag-cs-win-blur="1"],[data-ag-pp-open="1"]):is([data-ag-cs-perf-mode="performance"],[data-ag-cs-perf-mode="eco"])'],
   ];
   for (const [relFile, needle] of checkSleepFiles) {
     const content = fs.readFileSync(path.join(ROOT_DIR, relFile), 'utf8');
