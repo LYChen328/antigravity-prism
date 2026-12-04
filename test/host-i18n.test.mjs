@@ -2856,3 +2856,52 @@ test('Issue #99: Antigravity v2.35 agent-response turn chrome (worked-for-collap
   assert.equal(cfCount.textContent, '3 files changed');
   assert.equal(cfReviewSpan.textContent, 'Review');
 });
+
+test('host-i18n exempts [data-testid="commentable-content"] right-side file viewer subtree completely', () => {
+  const env = createTestEnv(1000);
+  const zhDict = JSON.parse(fs.readFileSync(path.join(ROOT, 'vendor', 'host-i18n', 'zh-CN.json'), 'utf8'));
+
+  const toolbarBtn = env.makeEl('button', { text: 'Settings' });
+  const commentable = env.makeEl('div', { attrs: { 'data-testid': 'commentable-content' } });
+  const nestedSpan = env.makeEl('span', { text: 'Settings', attrs: { title: 'Save', 'aria-label': 'Settings' } });
+  const nestedBtn = env.makeEl('button', { text: 'Save' });
+  commentable.append(nestedSpan, nestedBtn);
+  env.doc.body.append(toolbarBtn, commentable);
+
+  const inst = runtime.mountHostI18n({
+    root: env.win,
+    doc: env.doc,
+    dict: zhDict,
+    mode: 'on',
+    nowFn: env.nowFn,
+    setTimeoutFn: env.setTimeoutFn,
+    clearTimeoutFn: env.clearTimeoutFn,
+    rafFn: env.rafFn,
+    cancelRafFn: env.cancelRafFn,
+  });
+
+  try {
+    assert.equal(toolbarBtn.textContent, '设置', 'Host chrome outside commentable-content must still translate');
+    assert.equal(nestedSpan.textContent, 'Settings', 'Text inside commentable-content must be completely exempt');
+    assert.equal(nestedSpan.getAttribute('title'), 'Save', 'Attributes inside commentable-content must stay untouched');
+    assert.equal(nestedSpan.getAttribute('aria-label'), 'Settings');
+    assert.equal(nestedBtn.textContent, 'Save', 'Buttons inside commentable-content must stay untouched');
+
+    // Dynamically appended content inside commentable-content also stays untouched
+    const dynLine = env.makeEl('div', { text: 'Settings' });
+    commentable.append(dynLine);
+    env.flushObservers();
+    env.advanceTime(80);
+    assert.equal(dynLine.textContent, 'Settings');
+    const chineseLine = env.makeEl('button', { text: '保存', attrs: { title: '设置' } });
+    commentable.append(chineseLine);
+    inst.setMode('off');
+    env.flushObservers();
+    env.advanceTime(80);
+    assert.equal(toolbarBtn.textContent, 'Settings');
+    assert.equal(chineseLine.textContent, '保存');
+    assert.equal(chineseLine.getAttribute('title'), '设置');
+  } finally {
+    inst.destroy();
+  }
+});
